@@ -1,0 +1,96 @@
+  LECTURE 21: ANATOMY OF A TCP SEGMENT: FIELDS, FLAGS & HEADER STRUCTURE EXPLAINED
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/_d4_vkSQIEk
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to TCP Segment Anatomy
+2. Detailed Breakdown of 20-Byte Header Fields
+3. TCP Control Flags Deep Dive (6 Core Flags)
+4. Advanced Flags (ECE, CWR, NS)
+5. TCP Options Field & Scale Factor
+6. Summary & Key Takeaways
+
+
+1. INTRODUCTION TO TCP SEGMENT ANATOMY
+--------------------------------------
+At Layer 4 (Transport Layer), data managed by TCP is packaged into TCP Segments. 
+A TCP segment consists of a Header followed by Data Payload. 
+The TCP header varies between 20 bytes (minimum with no options) up to 60 bytes (maximum with options).
+
+Diagram of TCP Header Structure:
+ 0                   15 16                  31
+┌──────────────────────┬──────────────────────┐
+│  Source Port         │  Destination Port    │  (32 bits / 4 bytes)
+├──────────────────────┴──────────────────────┤
+│               Sequence Number               │  (32 bits / 4 bytes)
+├─────────────────────────────────────────────┤
+│            Acknowledgment Number            │  (32 bits / 4 bytes)
+├──────┬───────┬──────┬───────────────────────┤
+│ Data │Reserved│Control│     Window Size       │  (32 bits / 4 bytes)
+│Offset│ (3b)  │ Flags│                       │
+├──────┴───────┴──────┼───────────────────────┤
+│       Checksum       │    Urgent Pointer     │  (32 bits / 4 bytes)
+├──────────────────────┴──────────────────────┤
+│            Options (0 to 40 bytes)          │  (Optional)
+└─────────────────────────────────────────────┘
+
+
+2. DETAILED BREAKDOWN OF 20-BYTE HEADER FIELDS
+-----------------------------------------------
+1. Source Port (16 bits / 2 bytes):
+   - Port number of the sending application/process.
+2. Destination Port (16 bits / 2 bytes):
+   - Port number of the receiving application/process.
+3. Sequence Number (32 bits / 4 bytes):
+   - Byte sequence number of the first data byte in this segment.
+4. Acknowledgment Number (32 bits / 4 bytes):
+   - Next byte number expected from the other side (valid if ACK flag = 1).
+5. Data Offset / Header Length (4 bits):
+   - Specifies header size in 32-bit words (4-byte units). Range: 5 to 15 (20 to 60 bytes).
+6. Reserved (3 bits):
+   - Reserved for future use (set to zero).
+7. Control Flags (6 to 9 bits):
+   - Used to manage connection lifecycle, flow control, and transmission behavior.
+8. Window Size (16 bits / 2 bytes):
+   - Receiver buffer size advertised for flow control.
+9. Checksum (16 bits / 2 bytes):
+   - Used for error detection across TCP header, payload, and IP pseudo-header.
+10. Urgent Pointer (16 bits / 2 bytes):
+    - Points to urgent data offset (valid only if URG flag = 1).
+
+
+3. TCP CONTROL FLAGS DEEP DIVE (6 CORE FLAGS)
+---------------------------------------------
+- URG (Urgent): Priority data needs immediate processing.
+- ACK (Acknowledgment): Confirms receipt of packets; Ack Number field is valid.
+- PSH (Push): Requests receiver to bypass buffer and immediately pass data to application.
+- RST (Reset): Immediately aborts and resets an unstable or invalid connection.
+- SYN (Synchronize): Initiates connection and synchronizes initial sequence numbers.
+- FIN (Finish): Initiates connection termination gracefully.
+
+
+4. ADVANCED FLAGS (ECE, CWR, NS)
+--------------------------------
+- ECE (ECN-Echo): Indicates network congestion notification from router.
+- CWR (Congestion Window Reduced): Sent by sender to confirm congestion window reduction after ECE.
+- NS (Nonce Sum): Used for ECN nonce protection against accidental or malicious flag tampering.
+
+
+5. TCP OPTIONS FIELD & SCALE FACTOR
+-----------------------------------
+Options can expand header by up to 40 bytes. Common options:
+- MSS (Maximum Segment Size): Advertises max TCP payload size (e.g., 1460 bytes).
+- Window Scaling: Multiplies 16-bit Window Size field to support large bandwidth-delay networks.
+- SACK (Selective Acknowledgment): Allows receiver to acknowledge out-of-order blocks specifically.
+- Timestamps: Calculates Round Trip Time (RTT) and protects against sequence number wrapping (PAWS).
+
+
+6. SUMMARY & KEY TAKEAWAYS
+--------------------------
+- TCP header is minimum 20 bytes and maximum 60 bytes.
+- Data Offset field defines header size in 4-byte increments.
+- Control flags dictate connection state and flow behavior.
+- Options like MSS, SACK, and Window Scale optimize TCP performance on modern high-speed networks.
+
+  END OF LECTURE 21
