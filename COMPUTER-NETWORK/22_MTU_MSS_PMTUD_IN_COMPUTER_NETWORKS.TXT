@@ -1,0 +1,89 @@
+  LECTURE 22: MTU, MSS AND PMTUD IN COMPUTER NETWORKS
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/18-nbrEEU9o
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to Data Sizing in Networks
+2. What is MTU (Maximum Transmission Unit)?
+3. What is MSS (Maximum Segment Size)?
+4. Relationship Between MTU, MSS, and Headers
+5. Packet Fragmentation & Performance Penalties
+6. PMTUD (Path MTU Discovery) Mechanics
+7. ICMP Type 3 Code 4 (Fragmentation Needed)
+8. Summary & Key Takeaways
+
+
+1. INTRODUCTION TO DATA SIZING IN NETWORKS
+------------------------------------------
+Data traversing a network must be packaged into bounded frames and packets. If packets are too large, 
+intermediate network hardware (routers, switches) cannot process or buffer them efficiently. 
+Understanding MTU, MSS, and PMTUD is crucial for preventing network latency, packet loss, and fragmentation overhead.
+
+
+2. WHAT IS MTU (MAXIMUM TRANSMISSION UNIT)?
+-------------------------------------------
+- MTU is the largest packet size (in bytes) that a layer 2 network interface can transmit without fragmenting the packet.
+- Standard Ethernet MTU: 1500 Bytes.
+- MTU includes the Layer 3 IP Header + Layer 4 Transport Header + Payload.
+- MTU does NOT include Layer 2 Ethernet Frame Headers (14 bytes) or Frame Check Sequence (4 bytes).
+
+
+3. WHAT IS MSS (MAXIMUM SEGMENT SIZE)?
+--------------------------------------
+- MSS is the maximum payload size (in bytes) that a host can receive in a single TCP segment.
+- MSS ONLY accounts for the TCP Payload data (Layer 7 payload).
+- MSS explicitly excludes IP headers and TCP headers.
+- MSS is negotiated during the TCP 3-Way Handshake via TCP Options.
+
+
+4. RELATIONSHIP BETWEEN MTU, MSS, AND HEADERS
+---------------------------------------------
+Standard IPv4 Header: 20 Bytes (minimum)
+Standard TCP Header: 20 Bytes (minimum)
+
+Formula:
+  MSS = MTU - (IP Header Size + TCP Header Size)
+
+Standard Calculation (Ethernet):
+  MSS = 1500 Bytes - (20 Bytes IPv4 + 20 Bytes TCP) = 1460 Bytes
+
+For IPv6 Networks:
+  Standard IPv6 Header = 40 Bytes
+  MSS = 1500 Bytes - (40 Bytes IPv6 + 20 Bytes TCP) = 1440 Bytes
+
+
+5. PACKET FRAGMENTATION & PERFORMANCE PENALTIES
+------------------------------------------------
+When a router receives a packet larger than the MTU of the outgoing interface:
+1. If DF (Don't Fragment) bit = 0: Router splits packet into smaller fragments, increasing CPU overhead and latency.
+2. If DF (Don't Fragment) bit = 1: Router drops packet and sends back ICMP error.
+3. Why Avoid Fragmentation?
+   - Loss of a single fragment requires retransmission of the entire original packet.
+   - Heavy router CPU load and buffer exhaustion.
+
+
+6. PMTUD (PATH MTU DISCOVERY) MECHANICS
+---------------------------------------
+Path MTU Discovery (PMTUD) dynamically determines the smallest MTU along the complete path between source and destination:
+1. Sender sets DF (Don't Fragment) flag = 1 on outgoing TCP packets.
+2. Sender initially assumes MTU = local interface MTU (e.g., 1500).
+3. If any intermediate router has a smaller MTU (e.g., 1420 for VPN/PPPoE tunnel), it cannot fragment the packet.
+4. Router drops packet and sends ICMP "Destination Unreachable: Fragmentation Needed and DF Set" back to sender.
+5. Sender adjusts its MSS downward according to the lower MTU and retransmits.
+
+
+7. ICMP TYPE 3 CODE 4 (FRAGMENTATION NEEDED)
+--------------------------------------------
+- ICMP Type 3, Code 4 message reports next-hop MTU size to the sender.
+- Black Hole Routers: If firewalls block ICMP messages, PMTUD breaks, causing connection timeouts (packets silently dropped).
+
+
+8. SUMMARY & KEY TAKEAWAYS
+--------------------------
+- MTU is the max packet size at L3 (typically 1500 bytes on Ethernet).
+- MSS is the max TCP data payload size (typically 1460 bytes for IPv4).
+- MSS = MTU - (IP Header + TCP Header).
+- PMTUD uses DF flag and ICMP Type 3 Code 4 to discover path MTU dynamically and prevent packet fragmentation.
+
+  END OF LECTURE 22
