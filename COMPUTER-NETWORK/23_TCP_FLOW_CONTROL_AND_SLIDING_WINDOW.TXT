@@ -1,0 +1,79 @@
+  LECTURE 23: TCP FLOW CONTROL AND SLIDING WINDOW MECHANISM
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/PL_6aNL_KqY
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to TCP Flow Control
+2. The Problem: Sender vs. Receiver Speed Mismatch
+3. The Sliding Window Mechanism Explained
+4. Receiver Advertised Window (rwnd)
+5. Zero Window Notification & Window Probe Packets
+6. Silly Window Syndrome (SWS) & Solutions (Nagle / Clark)
+7. Summary & Key Takeaways
+
+
+1. INTRODUCTION TO TCP FLOW CONTROL
+-----------------------------------
+TCP Flow Control is a fundamental mechanism that ensures a fast sender does not overwhelm 
+a slow receiver with more data than its receive buffer can process. 
+
+Key Distinction:
+- Flow Control: Protects the RECEIVER from buffer overflow.
+- Congestion Control: Protects the NETWORK routers from overload.
+
+
+2. THE PROBLEM: SENDER VS. RECEIVER SPEED MISMATCH
+--------------------------------------------------
+When a client sends data to a server (or vice versa):
+- Data arrives at the network interface card (NIC) and is placed into the OS Receive Buffer.
+- The Application reads data out of the receive buffer.
+- If sender transmits at 1 Gbps, but application only reads at 100 Mbps, receive buffer fills up.
+- Without Flow Control, buffer overflows and incoming packets are dropped.
+
+
+3. THE SLIDING WINDOW MECHANISM EXPLAINED
+-----------------------------------------
+TCP uses a dynamic Sliding Window protocol:
+- The Window Size determines how many bytes of unacknowledged data the sender is allowed to transmit before stopping to wait for an ACK.
+- As the receiver acknowledges incoming data, the window "slides" forward, allowing new bytes to be sent.
+
+
+4. RECEIVER ADVERTISED WINDOW (RWND)
+------------------------------------
+- In every TCP segment, the receiver advertises its available buffer space in the 16-bit Window Size field (`rwnd`).
+- Dynamic Calculation:
+  Available Window (`rwnd`) = Total Buffer Capacity - Bytes In Buffer (Waiting for App Read)
+
+Flow Control Rule:
+  Unacknowledged In-Flight Bytes <= Receiver Advertised Window (`rwnd`)
+
+
+5. ZERO WINDOW NOTIFICATION & WINDOW PROBE PACKETS
+--------------------------------------------------
+- Zero Window: When the receive buffer becomes completely full, the receiver advertises `Window Size = 0`.
+- Upon receiving `rwnd = 0`, the sender IMMEDIATELY stops sending data payload.
+- Window Probe Packets:
+  * To prevent deadlock (if a window update ACK is lost), sender periodically transmits 1-byte Window Probe segments.
+  * Receiver responds with current `rwnd` size until buffer space opens up again.
+
+
+6. SILLY WINDOW SYNDROME (SWS) & SOLUTIONS
+------------------------------------------
+- Problem: Sending tiny payload segments (e.g., 1 byte data with 40 bytes IP/TCP header) degrades network efficiency.
+- Causes:
+  * Receiver advertises tiny window updates (e.g., 1 byte freed in buffer).
+  * Sender transmits tiny applications writes immediately.
+- Solutions:
+  * Clark’s Solution (Receiver): Prevents receiver from advertising small window updates until buffer space >= MSS or half buffer size.
+  * Nagle’s Algorithm (Sender): Buffers small outgoing data units until full MSS segment accumulated or previous ACK received.
+
+
+7. SUMMARY & KEY TAKEAWAYS
+--------------------------
+- Flow Control prevents sender from overwhelming receiver buffer.
+- Driven by the 16-bit Advertised Window Size (`rwnd`) in the TCP header.
+- Zero Window status pauses sender data; probing unlocks state when buffer frees up.
+- Sliding window dynamically expands and contracts based on application consumption speed.
+
+  END OF LECTURE 23
