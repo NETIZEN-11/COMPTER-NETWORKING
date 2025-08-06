@@ -1,0 +1,96 @@
+  LECTURE 24: TCP CONGESTION CONTROL: ALGORITHMS AND MECHANISMS
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/B3JwzcPTZDw
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to TCP Congestion Control
+2. Flow Control vs. Congestion Control
+3. Congestion Window (cwnd) & Transmission Window (swnd)
+4. The Four Core Phases of TCP Congestion Control
+   - Slow Start
+   - Congestion Avoidance
+   - Fast Retransmit
+   - Fast Recovery
+5. Congestion Detection Signals (Timeout vs. 3 Duplicate ACKs)
+6. Congestion Control Algorithms (Tahoe, Reno, CUBIC, BBR)
+7. Summary & Key Takeaways
+
+
+1. INTRODUCTION TO TCP CONGESTION CONTROL
+-----------------------------------------
+Network congestion occurs when the volume of traffic injected into intermediate routers and links 
+exceeds their buffering and packet-processing capabilities. 
+TCP Congestion Control dynamically regulates data transmission rates to prevent network collapse.
+
+
+2. FLOW CONTROL VS. CONGESTION CONTROL
+--------------------------------------
+- Flow Control (`rwnd`): Manages speed between single sender and single receiver (receiver buffer constraint).
+- Congestion Control (`cwnd`): Manages overall network health across shared intermediate routers and switches.
+
+Transmission Window Limit:
+  Effective Window = Minimum( `cwnd` , `rwnd` )
+
+
+3. CONGESTION WINDOW (CWND) & TRANSMISSION WINDOW (SWND)
+--------------------------------------------------------
+- Congestion Window (`cwnd`): State variable maintained by sender estimating available network capacity.
+- Slow Start Threshold (`ssthresh`): Boundary variable separating exponential growth (Slow Start) from linear growth (Congestion Avoidance).
+
+
+4. THE FOUR CORE PHASES OF TCP CONGESTION CONTROL
+-------------------------------------------------
+
+Phase 1: Slow Start
+-------------------
+- Initial state of connection (`cwnd` = 1 MSS or 10 MSS in modern kernels).
+- For every ACK received, `cwnd` increases by 1 MSS.
+- Effective behavior: `cwnd` DOUBLES every Round-Trip Time (RTT) (Exponential Growth: 1 -> 2 -> 4 -> 8 -> 16).
+- Continues until `cwnd` reaches `ssthresh` or packet loss occurs.
+
+Phase 2: Congestion Avoidance
+-----------------------------
+- Triggered when `cwnd` >= `ssthresh`.
+- Growth transitions from exponential to LINEAR.
+- For every RTT, `cwnd` increases by 1 MSS (`cwnd = cwnd + 1/cwnd` per ACK).
+- Probes network capacity conservatively to avoid tripping buffer limits.
+
+Phase 3: Fast Retransmit
+------------------------
+- When receiver gets out-of-order packets due to 1 missing segment, it immediately re-sends duplicate ACKs.
+- Upon receiving 3 Duplicate ACKs, sender retransmits missing segment IMMEDIATELY without waiting for retransmission timer (RTO) to expire.
+
+Phase 4: Fast Recovery
+----------------------
+- After Fast Retransmit, sender sets `ssthresh = cwnd / 2` and `cwnd = ssthresh + 3 MSS`.
+- Continues transmission without dropping back to Slow Start (1 MSS).
+
+
+5. CONGESTION DETECTION SIGNALS
+-------------------------------
+1. Severe Congestion (Retransmission Timeout - RTO):
+   - Router queue overflow drops packet completely.
+   - Action: `ssthresh` set to `cwnd / 2`, `cwnd` reset to 1 MSS (Re-enters Slow Start).
+
+2. Mild Congestion (3 Duplicate ACKs):
+   - Packet dropped, but subsequent packets arrived out-of-order.
+   - Action: Multiplicative Decrease (`ssthresh = cwnd / 2`), enters Fast Recovery.
+
+
+6. CONGESTION CONTROL ALGORITHMS
+--------------------------------
+- TCP Tahoe: Resets `cwnd = 1 MSS` on both Timeout and 3 Duplicate ACKs.
+- TCP Reno: Uses Fast Recovery; cuts `cwnd` in half on 3 Duplicate ACKs instead of resetting to 1.
+- TCP CUBIC: Default algorithm in Linux & Windows; uses cubic function for window growth independent of RTT.
+- Google BBR (Bottleneck Bandwidth and RTT): Model-based congestion control; measures actual link bandwidth and propagation delay rather than loss.
+
+
+7. SUMMARY & KEY TAKEAWAYS
+--------------------------
+- Effective sending window size is `Min(cwnd, rwnd)`.
+- Slow Start grows exponentially; Congestion Avoidance grows linearly.
+- 3 Duplicate ACKs trigger Fast Retransmit and Fast Recovery.
+- Retransmission timeout triggers drastic reset to 1 MSS.
+
+  END OF LECTURE 24
