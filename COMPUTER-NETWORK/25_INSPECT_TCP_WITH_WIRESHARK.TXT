@@ -1,0 +1,96 @@
+  LECTURE 25: INSPECT TCP TRAFFIC WITH WIRESHARK (PRACTICAL DEMONSTRATION)
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/EbdEqHTYZFA
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to Wireshark & Packet Capture
+2. Setting Up Wireshark Filters for TCP
+3. Analyzing TCP 3-Way Handshake in Wireshark
+4. Inspecting TCP Header Fields in Live Capture
+5. Analyzing 4-Way Termination Handshake
+6. Tracking TCP Sequence and Acknowledgment Numbers
+7. Wireshark Graphing Tools (RTT, Throughput, Window Scaling)
+8. Summary & Practical Tips
+
+
+1. INTRODUCTION TO WIRESHARK & PACKET CAPTURE
+---------------------------------------------
+Wireshark is the industry-standard network protocol analyzer. It allows engineers to inspect 
+live TCP/IP packet exchanges happening on network interface cards (NICs) in real time.
+
+
+2. SETTING UP WIRESHARK FILTERS FOR TCP
+---------------------------------------
+Display Filters:
+- Filter TCP traffic only: `tcp`
+- Filter by specific port (e.g., HTTP/HTTPS): `tcp.port == 80` or `tcp.port == 443`
+- Filter connection between specific IPs: `ip.addr == 192.168.1.100 and ip.addr == 142.250.183.14`
+- Filter specific TCP flags:
+  * Find SYN packets: `tcp.flags.syn == 1 and tcp.flags.ack == 0`
+  * Find RST packets: `tcp.flags.reset == 1`
+  * Find Retransmissions: `tcp.analysis.retransmission`
+
+
+3. ANALYZING TCP 3-WAY HANDSHAKE IN WIRESHARK
+---------------------------------------------
+In Wireshark capture window, filter by `tcp.flags.syn == 1`:
+
+1. Frame 1 (SYN):
+   - Flags: `0x002` (SYN set)
+   - Sequence Number: 0 (Relative) / Raw Sequence Number (e.g., 3482910482)
+   - Options: Maximum Segment Size (1460 bytes), Window Scale (6), SACK Permitted.
+
+2. Frame 2 (SYN-ACK):
+   - Flags: `0x012` (SYN, ACK set)
+   - Sequence Number: 0 (Relative), Acknowledgment Number: 1 (Relative).
+
+3. Frame 3 (ACK):
+   - Flags: `0x010` (ACK set)
+   - Sequence Number: 1 (Relative), Acknowledgment Number: 1 (Relative).
+
+
+4. INSPECTING TCP HEADER FIELDS IN LIVE CAPTURE
+-----------------------------------------------
+Expanding the `Transmission Control Protocol` tree in Wireshark details:
+- Source Port & Destination Port
+- Sequence Number & Next Sequence Number
+- Acknowledgment Number
+- Header Length (e.g., 32 bytes with options)
+- Calculated Window Size & Window Size Scaling Factor
+- Checksum verification status
+
+
+5. ANALYZING 4-WAY TERMINATION HANDSHAKE
+----------------------------------------
+Filtering by `tcp.flags.fin == 1`:
+- Frame 1: Client -> Server `[FIN, ACK]` (Seq = X, Ack = Y)
+- Frame 2: Server -> Client `[ACK]` (Seq = Y, Ack = X + 1)
+- Frame 3: Server -> Client `[FIN, ACK]` (Seq = Y, Ack = X + 1)
+- Frame 4: Client -> Server `[ACK]` (Seq = X + 1, Ack = Y + 1)
+
+
+6. TRACKING TCP SEQUENCE AND ACKNOWLEDGMENT NUMBERS
+---------------------------------------------------
+Wireshark provides two modes:
+1. Relative Sequence Numbers (Default):
+   - Re-indexes sequence numbers starting from 0 for ease of human reading.
+2. Absolute Sequence Numbers:
+   - Displays real 32-bit integer values transmitted inside header fields.
+
+
+7. WIRESHARK GRAPHING TOOLS
+---------------------------
+- TCP Stream Graphs:
+  * Time-Sequence Graph (Stevens): Visualizes packet progression and throughput.
+  * Round Trip Time (RTT) Graph: Shows latency spikes for unacknowledged segments.
+  * Window Scaling Graph: Displays dynamic changes in receiver window size (`rwnd`).
+
+
+8. SUMMARY & PRACTICAL TIPS
+---------------------------
+- Wireshark captures packets directly from Layer 2 up to Layer 7.
+- Display filters eliminate background noise for focused troubleshooting.
+- Relative sequence numbering simplifies packet tracking during lab analysis.
+
+  END OF LECTURE 25
