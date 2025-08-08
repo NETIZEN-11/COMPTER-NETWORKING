@@ -1,0 +1,95 @@
+  LECTURE 26: HOW DNS WORKS: THE INTERNET'S PHONEBOOK EXPLAINED
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/pNfNTgEVvQg
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to Domain Name System (DNS)
+2. Why Do We Need DNS?
+3. The DNS Hierarchy (Dot, Root, TLD, Authoritative)
+4. Key Components of the DNS Architecture
+5. Recursive vs. Iterative DNS Queries
+6. Detailed Step-by-Step DNS Resolution Walkthrough
+7. DNS Caching at Multiple Layers
+8. Summary & Key Takeaways
+
+
+1. INTRODUCTION TO DOMAIN NAME SYSTEM (DNS)
+-------------------------------------------
+The Domain Name System (DNS) is a distributed hierarchical naming system used to locate computer systems 
+and services on IP networks. Operating at Layer 7 (Application Layer), DNS maps human-readable domain names 
+(e.g., `google.com`) to machine-readable IP addresses (e.g., `142.250.183.14` or `2607:f8b0:4004:81e::200e`).
+
+In simple terms:
+  "DNS is the phonebook of the Internet. Humans access information online through domain names like 
+   chaiaurcode.com. Web browsers interact through Internet Protocol (IP) addresses. DNS translates 
+   domain names to IP addresses so browsers can load Internet resources."
+
+
+2. WHY DO WE NEED DNS?
+----------------------
+- Humans excel at remembering words and brand names (e.g., `github.com`), but struggle to memorize thousands of 32-bit (IPv4) or 128-bit (IPv6) numerical strings.
+- IP addresses change dynamically due to server migration, cloud autoscaling, and load balancing, while domain names remain constant.
+
+
+3. THE DNS HIERARCHY (DOT, ROOT, TLD, AUTHORITATIVE)
+---------------------------------------------------
+DNS is structured like an inverted tree:
+
+1. Root Domain (`.`):
+   - The top of the hierarchy, represented by a hidden trailing dot (e.g., `google.com.`).
+   - Managed by 13 root server clusters globally (labeled A through M) operated by organizations like ICANN, Verisign, and NASA.
+
+2. Top-Level Domain (TLD) Servers:
+   - Responsible for managing domains based on extension.
+   - Generic TLDs (gTLDs): `.com`, `.org`, `.net`, `.edu`, `.gov`
+   - Country Code TLDs (ccTLDs): `.in`, `.us`, `.uk`, `.ca`
+
+3. Authoritative Name Servers:
+   - Holds actual DNS records (A, AAAA, CNAME, MX) configured by domain owners/hosts (e.g., Cloudflare, Route53, GoDaddy).
+   - Provides final IP address answer for a query.
+
+
+4. KEY COMPONENTS OF THE DNS ARCHITECTURE
+-----------------------------------------
+- DNS Resolver (Recursive Resolver): ISP or public DNS (e.g., `8.8.8.8` Google, `1.1.1.1` Cloudflare) that performs queries on behalf of client machines.
+- Stub Resolver: Operating system client component (in Windows, Linux, macOS) that initiates DNS requests.
+
+
+5. RECURSIVE VS. ITERATIVE DNS QUERIES
+--------------------------------------
+- Recursive Query: The client asks the Recursive Resolver: "Give me the IP address for google.com or tell me an error." The resolver takes full responsibility for completing the entire lookup.
+- Iterative Query: The Recursive Resolver asks root/TLD servers: "Do you know the IP for google.com?" The servers reply: "I don't know, but ask this TLD server instead."
+
+
+6. DETAILED STEP-BY-STEP DNS RESOLUTION WALKTHROUGH
+---------------------------------------------------
+When a user types `https://chaiaurcode.com` into a web browser:
+
+1. Browser Check: Browser checks its local DNS cache.
+2. OS Check: OS checks local DNS cache and `hosts` file (`C:\Windows\System32\drivers\etc\hosts`).
+3. Recursive Resolver Query: If not cached, OS sends request to configured Recursive Resolver (e.g., ISP or `8.8.8.8`).
+4. Root Server Query: Recursive Resolver queries a Root Server (`.`). Root server replies with IP of `.com` TLD Server.
+5. TLD Server Query: Resolver queries `.com` TLD Server. TLD server replies with IP of Authoritative Name Server for `chaiaurcode.com`.
+6. Authoritative Query: Resolver queries Authoritative Server. Authoritative server returns exact IP address (e.g., `104.21.55.12`).
+7. Response & Caching: Resolver caches the answer (with TTL) and returns IP address to client OS/browser.
+8. Connection Established: Browser opens TCP connection to `104.21.55.12:443`.
+
+
+7. DNS CACHING AT MULTIPLE LAYERS
+---------------------------------
+Caching minimizes network traffic and speeds up DNS lookups dramatically across 4 layers:
+1. Browser Cache (e.g., `chrome://net-internals/#dns`)
+2. Operating System Cache (`ipconfig /displaydns`)
+3. Router Cache (Home/Office Wi-Fi routers)
+4. ISP Recursive Resolver Cache
+
+
+8. SUMMARY & KEY TAKEAWAYS
+--------------------------
+- DNS maps human domain names to numerical IP addresses.
+- Structured hierarchically: Root (`.`) -> TLD (`.com`) -> Authoritative (`domain.com`).
+- Resolvers perform recursive lookups while root/TLD servers respond iteratively.
+- Multi-layer caching reduces latency for millions of daily queries.
+
+  END OF LECTURE 26
