@@ -1,0 +1,118 @@
+  LECTURE 27: MAJOR DNS RECORDS EXPLAINED: A, AAAA, CNAME, MX, TXT & NS
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/_PugVKzp3ig
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to DNS Resource Records (RR)
+2. Anatomic Structure of a DNS Record
+3. A Record (Address Record)
+4. AAAA Record (IPv6 Address Record)
+5. CNAME Record (Canonical Name Record)
+6. MX Record (Mail Exchange Record)
+7. TXT Record (Text Record & Security Verifications)
+8. NS Record (Name Server Record)
+9. PTR Record (Pointer Record - Reverse DNS)
+10. SOA Record (Start of Authority)
+11. Summary & Comparison Table
+
+
+1. INTRODUCTION TO DOMAIN NAME SYSTEM (DNS) RESOURCE RECORDS
+------------------------------------------------------------
+DNS zone files store mapping information in standardized entries known as Resource Records (RRs). 
+Each record type serves a specific function, ranging from web host identification to email routing and security verification.
+
+
+2. ANATOMIC STRUCTURE OF A DNS RECORD
+--------------------------------------
+A standard DNS record contains 5 key elements:
+  `[Name]  [TTL]  [Class]  [Type]  [RDATA]`
+
+Example:
+  `example.com.  3600  IN  A  93.184.216.34`
+
+- Name: Domain or subdomain name.
+- TTL (Time To Live): Seconds the record can be cached before re-fetching.
+- Class: Network class (almost universally `IN` for Internet).
+- Type: Record type (A, AAAA, CNAME, MX, TXT, etc.).
+- RDATA: Resource data value (e.g., IP address or target domain).
+
+
+3. A RECORD (ADDRESS RECORD)
+----------------------------
+- Maps a domain name directly to a 32-bit IPv4 address.
+- Example: `api.chaiaurcode.com -> 142.250.183.14`
+- Use Case: Core web server mapping for standard IPv4 web browsing.
+
+
+4. AAAA RECORD (IPV6 ADDRESS RECORD)
+------------------------------------
+- Maps a domain name directly to a 128-bit IPv6 address.
+- Named "Quad-A" because IPv6 addresses are four times larger than IPv4 addresses.
+- Example: `chaiaurcode.com -> 2607:f8b0:4004:81e::200e`
+
+
+5. CNAME RECORD (CANONICAL NAME RECORD)
+---------------------------------------
+- Creates an alias mapping one domain name to another domain name (Canonical Name).
+- Points a subdomain to another domain rather than directly to an IP address.
+- Example: `www.chaiaurcode.com -> chaiaurcode.com`
+- Benefit: If underlying IP address changes, you only update the main A record; CNAME aliases update automatically.
+- Restriction: Cannot exist at the root apex domain (`@`).
+
+
+6. MX RECORD (MAIL EXCHANGE RECORD)
+-----------------------------------
+- Specifies the mail server responsible for accepting incoming email messages on behalf of a domain.
+- Includes a Priority Value (lower number = higher priority).
+- Example: 
+  * `Priority 10: mail1.chaiaurcode.com`
+  * `Priority 20: mail2.chaiaurcode.com` (backup server)
+
+
+7. TXT RECORD (TEXT RECORD & SECURITY VERIFICATIONS)
+---------------------------------------------------
+- Stores arbitrary human-readable or machine-readable text payload within DNS.
+- Security Applications:
+  1. SPF (Sender Policy Framework): Lists authorized IP addresses allowed to send email for domain.
+  2. DKIM (DomainKeys Identified Mail): Holds public cryptographic key to verify email signatures.
+  3. DMARC: Sets policy for handling unauthorized emails failing SPF/DKIM checks.
+  4. Domain Ownership Verification: Used by Google Search Console, SSL providers, and SaaS platforms.
+
+
+8. NS RECORD (NAME SERVER RECORD)
+---------------------------------
+- Delegates a DNS zone to specific Authoritative Name Servers.
+- Tells resolvers which servers hold the authoritative records for a domain.
+- Example: `ns1.cloudflare.com`, `ns2.cloudflare.com`
+
+
+9. PTR RECORD (POINTER RECORD - REVERSE DNS)
+--------------------------------------------
+- Opposite of an A record: Maps an IP address back to a hostname.
+- Used in Reverse DNS Lookups (rDNS) for email anti-spam filtering.
+
+
+10. SOA RECORD (START OF AUTHORITY)
+-----------------------------------
+- Stores critical administrative metadata about the DNS zone:
+  * Primary Name Server
+  * Domain Administrator Email
+  * Zone Serial Number (tracks modifications)
+  * Refresh, Retry, and Expire timers for secondary name servers.
+
+
+11. SUMMARY & COMPARISON TABLE
+------------------------------
+┌───────────┬──────────────────────────────────┬─────────────────────────────────────┐
+│ Record    │ Purpose                          │ Example Value                       │
+├───────────┼──────────────────────────────────┼─────────────────────────────────────┤
+│ A         │ Maps hostname to IPv4 address    │ 192.0.2.1                           │
+│ AAAA      │ Maps hostname to IPv6 address    │ 2001:db8::1                         │
+│ CNAME     │ Maps alias to canonical domain   │ target.example.com                  │
+│ MX        │ Routes email to mail servers     │ 10 mail.example.com                 │
+│ TXT       │ Holds text/security data         │ v=spf1 include:_spf.google.com ~all │
+│ NS        │ Specifies authoritative servers  │ ns1.dns-provider.com                │
+└───────────┴──────────────────────────────────┴─────────────────────────────────────┘
+
+  END OF LECTURE 27
