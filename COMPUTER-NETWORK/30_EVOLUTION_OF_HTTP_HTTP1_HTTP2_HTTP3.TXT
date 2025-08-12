@@ -1,0 +1,94 @@
+  LECTURE 30: EVOLUTION OF HTTP: HTTP/1.0 VS HTTP/1.1 VS HTTP/2 VS HTTP/3
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/tNulpc4RLWU
+
+TABLE OF CONTENTS
+-----------------
+1. Introduction to HTTP Protocol Evolution
+2. HTTP/1.0: Non-Persistent Connections & High Latency
+3. HTTP/1.1: Persistent Connections, Pipelining & Chunking
+4. Limitations of HTTP/1.1 (Head-of-Line Blocking)
+5. HTTP/2: Binary Framing, Multiplexing & Header Compression (HPACK)
+6. HTTP/3: QUIC Protocol Over UDP (Replacing TCP)
+7. Comprehensive Comparison Table (HTTP/1.0 vs 1.1 vs 2 vs 3)
+8. Summary & Key Takeaways
+
+
+1. INTRODUCTION TO HTTP PROTOCOL EVOLUTION
+------------------------------------------
+As the World Wide Web grew from simple static text documents into complex, media-heavy web applications 
+requiring hundreds of assets per page load, the underlying HTTP protocol had to evolve dramatically 
+to eliminate latency bottlenecks, reduce connection overhead, and maximize throughput.
+
+
+2. HTTP/1.0: NON-PERSISTENT CONNECTIONS & HIGH LATENCY
+------------------------------------------------------
+- Introduced in 1996 (RFC 1945).
+- Non-Persistent Connections:
+  * Every single HTTP request required opening a NEW TCP connection (3-Way Handshake) and closing it (4-Way Termination) after receiving response.
+  * Loading a webpage with 30 images required 30 separate TCP handshakes!
+- Result: Extreme latency overhead and high server CPU load.
+
+
+3. HTTP/1.1: PERSISTENT CONNECTIONS, PIPELINING & CHUNKING
+----------------------------------------------------------
+- Introduced in 1997 (RFC 2068 / RFC 2616).
+- Key Innovations:
+  1. Persistent Connections (`Keep-Alive`): A single TCP connection stays open for multiple consecutive HTTP requests/responses.
+  2. Pipelining: Client can send multiple HTTP requests without waiting for each response (though servers still had to respond in exact sequential order).
+  3. Chunked Transfer Encoding: Allows servers to stream dynamic content without declaring `Content-Length` header upfront.
+  4. Mandatory `Host` Header: Enabled Virtual Hosting (multiple domain names served from 1 IP address).
+
+
+4. LIMITATIONS OF HTTP/1.1 (HEAD-OF-LINE BLOCKING)
+--------------------------------------------------
+Despite improvements, HTTP/1.1 suffered from fundamental bottlenecks:
+- HTTP Head-of-Line (HoL) Blocking: If the first request in a pipeline stalls or takes long to compute on the server, all subsequent queued requests behind it are blocked.
+- Browser Workarounds: Browsers resorted to opening up to 6 parallel TCP connections per domain, causing connection clutter.
+- Uncompressed Headers: Every request sent redundant plaintext HTTP headers (user-agent, cookies), wasting bandwidth.
+
+
+5. HTTP/2: BINARY FRAMING, MULTIPLEXING & HEADER COMPRESSION (HPACK)
+-------------------------------------------------------------------
+- Standardized in 2015 (RFC 7540), based on Google's SPDY protocol.
+- Major Technical Breakthroughs:
+  1. Binary Protocol: Replaced plain text format with binary framing (HEADERS frames & DATA frames), making parsing significantly faster.
+  2. True Multiplexing: Multiple requests and responses are interleaved simultaneously over a SINGLE TCP connection without Head-of-Line blocking at the HTTP level!
+  3. HPACK Header Compression: Compresses HTTP headers using Huffman coding and index tables, eliminating redundant header data transfers.
+  4. Server Push: Server can proactively send required static assets (CSS, JS) to client before client explicitly requests them.
+
+
+6. HTTP/3: QUIC PROTOCOL OVER UDP (REPLACING TCP)
+-------------------------------------------------
+- Standardized in 2022 (RFC 9114).
+- Problem with HTTP/2: While HTTP/2 resolved HTTP-level HoL blocking, it still ran over TCP. If a single TCP packet was dropped in transit, TCP stopped all stream processing until packet was retransmitted (TCP-level Head-of-Line Blocking).
+- Solution in HTTP/3:
+  1. QUIC Protocol: Replaces TCP with QUIC running over UDP (User Datagram Protocol).
+  2. Zero TCP HoL Blocking: Packet loss on one stream does NOT block other independent streams in the same connection.
+  3. Faster Handshake (0-RTT / 1-RTT): Combines Transport + TLS 1.3 handshake into a single exchange.
+  4. Connection Migration: Uses Connection IDs instead of (IP:Port) tuples. Moving from Wi-Fi to cellular data on a phone does NOT drop active streams!
+
+
+7. COMPREHENSIVE COMPARISON TABLE
+---------------------------------
+┌───────────────────────┬────────────┬─────────────┬─────────────────┬──────────────────┐
+│ Feature               │ HTTP/1.0   │ HTTP/1.1    │ HTTP/2          │ HTTP/3           │
+├───────────────────────┼────────────┼─────────────┼─────────────────┼──────────────────┤
+│ Transport Protocol    │ TCP        │ TCP         │ TCP             │ UDP (QUIC)       │
+│ Format                │ Plain Text │ Plain Text  │ Binary Framing  │ Binary Framing   │
+│ Connections           │ Short-lived│ Keep-Alive  │ Multiplexed (1) │ Multiplexed (1)  │
+│ Multiplexing          │ No         │ No          │ Yes             │ Yes              │
+│ HoL Blocking          │ High       │ HTTP HoL    │ TCP HoL only    │ None             │
+│ Header Compression    │ None       │ None        │ HPACK           │ QPACK            │
+│ Handshake Latency     │ High       │ Medium      │ 2-RTT           │ 0-RTT / 1-RTT    │
+└───────────────────────┴────────────┴─────────────┴─────────────────┴──────────────────┘
+
+
+8. SUMMARY & KEY TAKEAWAYS
+--------------------------
+- HTTP/1.0 required a new TCP connection for every file.
+- HTTP/1.1 introduced `Keep-Alive` persistent connections but suffered from HTTP Head-of-Line blocking.
+- HTTP/2 introduced binary framing, HPACK header compression, and multiplexing over 1 TCP connection.
+- HTTP/3 switched transport layer from TCP to QUIC over UDP, completely eliminating TCP Head-of-Line blocking and enabling connection migration.
+
+  END OF LECTURE 30
