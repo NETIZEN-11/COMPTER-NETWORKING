@@ -23,3 +23,12 @@ Complete comprehensive notes for the Chai aur Computer Network lecture series.
 - **Lecture 16:** Inspect UDP Traffic with Wireshark
 - **Lecture 17:** Understanding TCP Protocol
 - **Lecture 18:** TCP Three-Way Handshake
+
+### TCP Protocol Deep Dive
+- **Lecture 19:** How TCP Connections End (4-Way Termination)
+- **Lecture 20:** TCP Sequence & Acknowledgment Numbers
+- **Lecture 21:** Anatomy of a TCP Segment
+- **Lecture 22:** MTU, MSS & PMTUD in Computer Networks
+- **Lecture 23:** TCP Flow Control & Sliding Window Mechanism
+- **Lecture 24:** TCP Congestion Control Algorithms
+- **Lecture 25:** Inspect TCP Traffic with Wireshark
