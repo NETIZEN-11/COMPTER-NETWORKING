@@ -32,3 +32,10 @@ Complete comprehensive notes for the Chai aur Computer Network lecture series.
 - **Lecture 23:** TCP Flow Control & Sliding Window Mechanism
 - **Lecture 24:** TCP Congestion Control Algorithms
 - **Lecture 25:** Inspect TCP Traffic with Wireshark
+
+### Application Layer Protocols (DNS & HTTP)
+- **Lecture 26:** How DNS Works (Domain Name System)
+- **Lecture 27:** Major DNS Records Explained (A, AAAA, CNAME, MX, TXT, NS)
+- **Lecture 28:** DNS & Wireshark Packet Inspection
+- **Lecture 29:** HTTP Protocol Overview & Mechanics
+- **Lecture 30:** Evolution of HTTP (HTTP/1.0 to HTTP/3)
