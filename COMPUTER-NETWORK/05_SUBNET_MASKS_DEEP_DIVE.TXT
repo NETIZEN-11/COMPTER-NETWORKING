@@ -1,0 +1,194 @@
+  LECTURE 05: HOW SUBNET MASKS REVEAL NETWORK SECRETS — A DEEP DIVE
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/KVujI1fsQQo
+
+TABLE OF CONTENTS
+-----------------
+1. What is a Subnet Mask?
+2. Purpose of a Subnet Mask
+3. How Subnet Masks Work (Binary AND Operation)
+4. Default Subnet Masks
+5. Custom Subnet Masks (Subnetting)
+6. Subnetting Step-by-Step
+7. Subnetting Examples
+8. Why Subnetting is Important
+
+
+1. WHAT IS A SUBNET MASK?
+---------------------------
+A subnet mask is a 32-bit number that separates an IP address into:
+   - Network portion (identifies the network)
+   - Host portion (identifies the device on that network)
+
+Format: Same as IP address — four octets in dotted decimal notation
+
+Example:
+   IP Address:  192.168.1.100
+   Subnet Mask: 255.255.255.0
+
+In binary:
+   Subnet Mask: 11111111.11111111.11111111.00000000
+
+Rule:
+   - All 1s = Network portion
+   - All 0s = Host portion
+   - 1s ALWAYS come before 0s (contiguous 1s from left)
+
+Valid subnet masks: 255.0.0.0, 255.255.0.0, 255.255.255.0,
+                    255.255.255.128, 255.255.255.192, etc.
+
+Invalid subnet mask: 255.0.255.0 (1s are not contiguous!)
+
+2. PURPOSE OF A SUBNET MASK
+------------------------------
+The subnet mask answers ONE key question:
+"Which part of the IP address is the NETWORK and which part is the HOST?"
+
+Without a subnet mask:
+- You CANNOT determine the network address
+- You CANNOT know if two devices are on the same network
+- Routing is impossible
+
+Example:
+   IP: 192.168.1.100, Mask: 255.255.255.0
+   → Network: 192.168.1.0, Host: .100
+
+   IP: 192.168.1.100, Mask: 255.255.0.0
+   → Network: 192.168.0.0, Host: .1.100
+
+SAME IP address, DIFFERENT subnet masks = DIFFERENT networks!
+This shows why the subnet mask is crucial.
+
+3. HOW SUBNET MASKS WORK (BINARY AND OPERATION)
+-------------------------------------------------
+To find the network address, perform a BITWISE AND operation between
+the IP address and the subnet mask.
+
+AND Operation Rules:
+   1 AND 1 = 1
+   1 AND 0 = 0
+   0 AND 1 = 0
+   0 AND 0 = 0
+
+Example: Find the network address of 192.168.1.100/24
+
+   IP Address:     11000000.10101000.00000001.01100100   (192.168.1.100)
+   Subnet Mask:    11111111.11111111.11111111.00000000   (255.255.255.0)
+   ---------------------------------------------------------------
+   AND Result:     11000000.10101000.00000001.00000000   (192.168.1.0)
+
+   Network Address = 192.168.1.0 ✓
+
+Example 2: Find network address of 10.20.30.40/16
+
+   IP Address:     00001010.00010100.00011110.00101000   (10.20.30.40)
+   Subnet Mask:    11111111.11111111.00000000.00000000   (255.255.0.0)
+   ---------------------------------------------------------------
+   AND Result:     00001010.00010100.00000000.00000000   (10.20.0.0)
+
+   Network Address = 10.20.0.0 ✓
+
+4. DEFAULT SUBNET MASKS
+-------------------------
+Each IP address class has a default subnet mask:
+
+   Class A: 255.0.0.0       (/8)   → 1 octet network, 3 octets host
+   Class B: 255.255.0.0     (/16)  → 2 octets network, 2 octets host
+   Class C: 255.255.255.0   (/24)  → 3 octets network, 1 octet host
+
+These are called "natural" or "default" masks.
+
+5. CUSTOM SUBNET MASKS (SUBNETTING)
+--------------------------------------
+Subnetting = Dividing a large network into smaller sub-networks (subnets)
+
+Why subnet?
+- A Class C network with /24 gives 254 usable hosts
+- But what if you only need 30 hosts per department?
+- You'd waste 224 IP addresses!
+- Subnetting lets you create smaller, efficient networks
+
+How it works:
+- You "borrow" bits from the host portion and add them to the network portion
+- This creates more networks but with fewer hosts each
+
+Example:
+   Original: 192.168.1.0/24 → 1 network, 254 hosts
+
+   Subnet to /26 (borrowed 2 bits from host):
+   → 2^2 = 4 subnets, each with 2^6 - 2 = 62 hosts
+
+   Subnet to /28 (borrowed 4 bits from host):
+   → 2^4 = 16 subnets, each with 2^4 - 2 = 14 hosts
+
+6. SUBNETTING STEP-BY-STEP
+-----------------------------
+Given: Create 4 subnets from 192.168.1.0/24
+
+Step 1: How many bits to borrow?
+   Need 4 subnets → 2^n >= 4 → n = 2 bits
+
+Step 2: New prefix length
+   Original: /24 + 2 borrowed bits = /26
+
+Step 3: New subnet mask
+   /26 = 11111111.11111111.11111111.11000000 = 255.255.255.192
+
+Step 4: Block size
+   256 - 192 = 64 (each subnet has 64 addresses)
+
+Step 5: List all subnets
+
+   Subnet 1: 192.168.1.0/26
+      Network: 192.168.1.0
+      Usable:  192.168.1.1 — 192.168.1.62
+      Broadcast: 192.168.1.63
+      Hosts: 62
+
+   Subnet 2: 192.168.1.64/26
+      Network: 192.168.1.64
+      Usable:  192.168.1.65 — 192.168.1.126
+      Broadcast: 192.168.1.127
+      Hosts: 62
+
+   Subnet 3: 192.168.1.128/26
+      Network: 192.168.1.128
+      Usable:  192.168.1.129 — 192.168.1.190
+      Broadcast: 192.168.1.191
+      Hosts: 62
+
+   Subnet 4: 192.168.1.192/26
+      Network: 192.168.1.192
+      Usable:  192.168.1.193 — 192.168.1.254
+      Broadcast: 192.168.1.255
+      Hosts: 62
+
+7. SUBNETTING EXAMPLES
+-------------------------
+Example: Subnet 10.0.0.0/8 into subnets with at least 500 hosts each
+
+   Step 1: Hosts needed = 500 → 2^n - 2 >= 500 → n = 9 (2^9 = 512)
+   Step 2: Host bits = 9, Network bits = 32 - 9 = 23
+   Step 3: New prefix: /23
+   Step 4: Subnet mask: 255.255.254.0
+   Step 5: Each subnet has 510 usable hosts
+   Step 6: Total subnets = 2^(23-8) = 2^15 = 32,768 subnets!
+
+Quick Reference — Subnet Cheat Sheet for /24 base:
+   /25: 2 subnets, 126 hosts, mask 255.255.255.128, block 128
+   /26: 4 subnets, 62 hosts,  mask 255.255.255.192, block 64
+   /27: 8 subnets, 30 hosts,  mask 255.255.255.224, block 32
+   /28: 16 subnets, 14 hosts, mask 255.255.255.240, block 16
+   /29: 32 subnets, 6 hosts,  mask 255.255.255.248, block 8
+   /30: 64 subnets, 2 hosts,  mask 255.255.255.252, block 4
+
+8. WHY SUBNETTING IS IMPORTANT
+---------------------------------
+a) Efficient IP Usage: No wasted addresses
+b) Better Security: Isolate departments/sections
+c) Reduced Broadcast Traffic: Broadcasts stay within the subnet
+d) Easier Management: Smaller networks are easier to manage
+e) Improved Performance: Less congestion per subnet
+f) Exam Essential: HEAVILY tested in networking exams!
+
+  END OF LECTURE 05

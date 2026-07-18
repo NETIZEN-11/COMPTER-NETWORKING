@@ -1,0 +1,169 @@
+  LECTURE 07: HOW DEFAULT GATEWAYS FACILITATE NETWORK COMMUNICATION
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/PqdrgoYb3Vc
+
+TABLE OF CONTENTS
+-----------------
+1. Recap: Default Gateway Basics
+2. Routing Table
+3. How Routers Make Forwarding Decisions
+4. Multiple Gateways and Routing
+5. The Complete Packet Journey
+6. NAT (Network Address Translation)
+7. Practical Demonstration
+
+
+1. RECAP: DEFAULT GATEWAY BASICS
+-----------------------------------
+From the previous lecture:
+- Default Gateway = IP address of the router on your local network
+- Used when destination is OUTSIDE your local network
+- Your device sends all "non-local" traffic to the default gateway
+
+Now let's go DEEPER into HOW the gateway facilitates communication.
+
+2. ROUTING TABLE
+------------------
+Every router has a ROUTING TABLE — a database that contains:
+- Known networks (destinations)
+- The next hop (where to forward packets for each destination)
+- The interface to use
+- The metric (cost/distance to reach the destination)
+
+Think of a routing table as a "map" that tells the router:
+"To reach network X, forward the packet through interface Y to next hop Z"
+
+Example Routing Table:
+   ┌────────────────┬──────────────┬───────────┬────────┐
+   │  Destination   │   Next Hop   │ Interface │ Metric │
+   ├────────────────┼──────────────┼───────────┼────────┤
+   │ 192.168.1.0/24 │ Directly     │ eth0      │ 0      │
+   │ 10.0.0.0/8     │ 192.168.1.2  │ eth0      │ 1      │
+   │ 0.0.0.0/0      │ 203.0.113.1  │ eth1      │ 1      │
+   └────────────────┴──────────────┴───────────┴────────┘
+
+   0.0.0.0/0 = Default Route (if no other match, send HERE)
+
+3. HOW ROUTERS MAKE FORWARDING DECISIONS
+-------------------------------------------
+When a router receives a packet, it follows these steps:
+
+Step 1: Read the destination IP address from the packet header
+
+Step 2: Look up the destination in the routing table
+   - Uses "Longest Prefix Match" — finds the MOST SPECIFIC matching route
+
+Step 3: Forward the packet
+   - If a matching route exists → forward to the specified next hop
+   - If no specific match → use the DEFAULT ROUTE (0.0.0.0/0)
+   - If no default route → DROP the packet (destination unreachable)
+
+Longest Prefix Match Example:
+   Packet destination: 192.168.1.100
+
+   Route 1: 192.168.0.0/16    ← matches (16 bits)
+   Route 2: 192.168.1.0/24    ← matches (24 bits) ← CHOSEN (most specific!)
+   Route 3: 0.0.0.0/0         ← matches (0 bits)
+
+   The router picks Route 2 because /24 is the longest (most specific) match.
+
+4. MULTIPLE GATEWAYS AND ROUTING
+-----------------------------------
+In larger networks, there may be MULTIPLE routers (gateways):
+
+   Network A → Router 1 → Router 2 → Router 3 → Network B
+
+Each router only knows the NEXT HOP, not the entire path.
+This is called "hop-by-hop routing."
+
+   Your PC knows: "Send to my default gateway"
+   Gateway 1 knows: "Send to Gateway 2"
+   Gateway 2 knows: "Send to Gateway 3"
+   Gateway 3 knows: "Destination is directly connected!"
+
+This is like relay running — each runner (router) passes the baton
+(packet) to the next runner toward the finish line.
+
+Traceroute Command:
+- Shows all the routers (hops) between you and a destination
+- Windows: tracert google.com
+- Linux/Mac: traceroute google.com
+
+5. THE COMPLETE PACKET JOURNEY
+---------------------------------
+Let's trace a packet from your computer to a web server:
+
+Your PC: 192.168.1.100/24, Gateway: 192.168.1.1
+Web Server: 93.184.216.34
+
+Step 1: Application layer creates HTTP request
+Step 2: Transport layer adds TCP header (source port, destination port)
+Step 3: Network layer adds IP header (source IP: 192.168.1.100,
+        destination IP: 93.184.216.34)
+Step 4: PC checks: "Is 93.184.216.34 on my network (192.168.1.0/24)?"
+        → NO! Send to default gateway 192.168.1.1
+Step 5: Data link layer adds frame header with:
+        - Source MAC: Your PC's MAC
+        - Destination MAC: Router's MAC (NOT the web server's MAC!)
+Step 6: Frame goes to the router
+Step 7: Router strips the frame header, reads IP destination
+Step 8: Router looks up 93.184.216.34 in routing table
+Step 9: Router creates NEW frame with:
+        - Source MAC: Router's outgoing interface MAC
+        - Destination MAC: Next router's MAC
+Step 10: Packet hops through multiple routers until it reaches
+         the web server's network
+Step 11: Final router delivers to web server's MAC address
+
+IMPORTANT: IP addresses remain the SAME throughout the journey.
+           MAC addresses CHANGE at every hop!
+
+6. NAT (NETWORK ADDRESS TRANSLATION)
+---------------------------------------
+When your packet goes from your private network to the Internet,
+NAT comes into play.
+
+Problem:
+- Your IP is 192.168.1.100 (private address)
+- Private addresses are NOT routable on the Internet
+- The web server can't send a response back to 192.168.1.100!
+
+Solution: NAT
+- Your router replaces your private IP with its PUBLIC IP
+- When the response comes back, the router translates it back
+
+Example:
+   Outgoing: 192.168.1.100 → Router → 203.0.113.5 (public) → Internet
+   Incoming: Internet → 203.0.113.5 → Router → 192.168.1.100
+
+The router keeps a NAT table to track which internal device made
+which request, so it knows where to send the responses.
+
+NAT Types:
+a) Static NAT: One-to-one mapping (1 private IP = 1 public IP)
+b) Dynamic NAT: Pool of public IPs assigned dynamically
+c) PAT (Port Address Translation): Multiple private IPs share
+   ONE public IP using different port numbers
+   - This is what your home router uses!
+   - Also called "NAT overload"
+
+7. PRACTICAL DEMONSTRATION
+-----------------------------
+Commands to explore your network:
+
+Windows:
+   ipconfig            → See your IP, subnet mask, default gateway
+   ipconfig /all        → Detailed network information
+   ping 192.168.1.1    → Test if you can reach your gateway
+   tracert google.com  → See the path to Google
+   arp -a              → See known MAC addresses on your network
+   route print          → See your routing table
+
+Linux/Mac:
+   ifconfig / ip addr  → See your IP configuration
+   ping 192.168.1.1    → Test gateway connectivity
+   traceroute google.com → Trace the route
+   arp -a              → View ARP cache
+   ip route            → View routing table
+
+  END OF LECTURE 07

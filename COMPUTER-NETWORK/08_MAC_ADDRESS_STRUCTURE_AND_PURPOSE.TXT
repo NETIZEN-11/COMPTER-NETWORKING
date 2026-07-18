@@ -1,0 +1,177 @@
+  LECTURE 08: WHAT IS A MAC ADDRESS? UNDERSTANDING ITS STRUCTURE AND PURPOSE
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/jKWlJPpkp9o
+
+TABLE OF CONTENTS
+-----------------
+1. What is a MAC Address?
+2. MAC Address Format and Structure
+3. OUI and Device Identifier
+4. How MAC Addresses are Assigned
+5. MAC Address vs IP Address
+6. How to Find Your MAC Address
+7. Types of MAC Addresses
+8. Why MAC Addresses Matter
+
+
+1. WHAT IS A MAC ADDRESS?
+---------------------------
+MAC = Media Access Control
+
+A MAC address is a UNIQUE hardware identifier permanently assigned to
+a network interface card (NIC) of a device.
+
+Key Points:
+- It is a PHYSICAL address (also called hardware address)
+- Burned into the NIC by the manufacturer (usually permanent)
+- Works at Layer 2 (Data Link Layer) of the OSI model
+- Used for communication WITHIN a local network (LAN)
+
+Think of it like:
+- IP address = Your mailing address (can change if you move)
+- MAC address = Your fingerprint (permanent, unique to you)
+
+2. MAC ADDRESS FORMAT AND STRUCTURE
+--------------------------------------
+A MAC address is 48 bits (6 bytes) long.
+
+Written in hexadecimal notation:
+   AA:BB:CC:DD:EE:FF     (colon-separated)
+   AA-BB-CC-DD-EE-FF     (hyphen-separated)
+   AABB.CCDD.EEFF        (dot-separated, Cisco style)
+
+Each hex digit = 4 bits
+12 hex digits × 4 bits = 48 bits total
+
+Example MAC Address: 00:1A:2B:3C:4D:5E
+
+Hexadecimal Digits: 0,1,2,3,4,5,6,7,8,9,A,B,C,D,E,F
+   A=10, B=11, C=12, D=13, E=14, F=15
+
+3. OUI AND DEVICE IDENTIFIER
+-------------------------------
+A MAC address has TWO parts:
+
+   ┌──────────────────┬──────────────────┐
+   │     OUI          │   Device ID      │
+   │  (First 24 bits) │  (Last 24 bits)  │
+   │   3 bytes        │   3 bytes        │
+   └──────────────────┴──────────────────┘
+
+Example: 00:1A:2B:3C:4D:5E
+   OUI (Organizationally Unique Identifier): 00:1A:2B
+   Device Identifier: 3C:4D:5E
+
+OUI (First 3 bytes / 24 bits):
+   - Assigned by IEEE (Institute of Electrical and Electronics Engineers)
+   - Identifies the MANUFACTURER of the device
+   - Each manufacturer gets a unique OUI
+   - Examples:
+     * 00:00:0C = Cisco
+     * 00:50:56 = VMware
+     * 3C:5A:B4 = Google
+     * AC:DE:48 = Apple
+
+Device Identifier (Last 3 bytes / 24 bits):
+   - Assigned by the manufacturer
+   - Unique for each device they produce
+   - Manufacturer ensures no two devices have the same full MAC
+
+4. HOW MAC ADDRESSES ARE ASSIGNED
+------------------------------------
+a) Burned-In Address (BIA):
+   - Permanently stored in the NIC's ROM/firmware
+   - Set during manufacturing
+   - Cannot be physically changed
+
+b) Locally Administered Address:
+   - Software can override the BIA with a custom MAC address
+   - Used for testing, privacy, or special configurations
+   - Operating systems allow changing MAC via software
+
+How to tell if an address is globally unique or locally administered:
+   Look at the second hex digit's least significant bit:
+   - If the 2nd bit of the first byte is 0 → Globally unique (BIA)
+   - If the 2nd bit of the first byte is 1 → Locally administered
+
+   Example: 00:1A:2B:3C:4D:5E
+   First byte: 00 = 00000000 → 2nd bit = 0 → Globally unique ✓
+
+5. MAC ADDRESS vs IP ADDRESS
+-------------------------------
+   ┌──────────────┬──────────────────────┬──────────────────────┐
+   │  Feature     │    MAC Address       │    IP Address        │
+   ├──────────────┼──────────────────────┼──────────────────────┤
+   │ Full Name    │ Media Access Control │ Internet Protocol    │
+   │ Layer        │ Layer 2 (Data Link)  │ Layer 3 (Network)    │
+   │ Size         │ 48 bits (6 bytes)    │ 32 bits (IPv4)       │
+   │ Format       │ Hexadecimal          │ Decimal (dotted)     │
+   │ Assigned by  │ Manufacturer (NIC)   │ Network admin/DHCP   │
+   │ Scope        │ Local network (LAN)  │ Global (Internet)    │
+   │ Permanence   │ Usually permanent    │ Can change           │
+   │ Type         │ Physical address     │ Logical address      │
+   │ Used for     │ Local delivery       │ End-to-end routing   │
+   │ Example      │ 00:1A:2B:3C:4D:5E   │ 192.168.1.100        │
+   └──────────────┴──────────────────────┴──────────────────────┘
+
+Both are needed:
+- IP address: Used to find which NETWORK the destination is on
+- MAC address: Used to deliver the packet within that local network
+
+Analogy:
+- IP address = City and street name (for routing across cities)
+- MAC address = Apartment number (for delivery within the building)
+
+6. HOW TO FIND YOUR MAC ADDRESS
+----------------------------------
+Windows:
+   Command Prompt → ipconfig /all
+   Look for "Physical Address" under your network adapter
+   Example output: Physical Address. . . : 00-1A-2B-3C-4D-5E
+
+   Alternative: getmac
+
+Mac:
+   System Preferences → Network → Advanced → Hardware
+   Or Terminal: ifconfig | grep ether
+
+Linux:
+   Terminal: ip link show
+   Or: ifconfig | grep ether
+
+7. TYPES OF MAC ADDRESSES
+----------------------------
+a) Unicast MAC Address:
+   - Identifies a SINGLE specific device
+   - Frame is delivered to only ONE device
+   - Example: 00:1A:2B:3C:4D:5E
+
+b) Broadcast MAC Address:
+   - FF:FF:FF:FF:FF:FF (all 1s)
+   - Frame is delivered to ALL devices on the local network
+   - Used by ARP, DHCP, and other discovery protocols
+
+c) Multicast MAC Address:
+   - Starts with 01:00:5E (for IPv4 multicast)
+   - Frame is delivered to a GROUP of devices
+   - Not all devices, only those in the multicast group
+
+8. WHY MAC ADDRESSES MATTER
+------------------------------
+a) Local Network Communication:
+   - Switches use MAC addresses to forward frames to the correct port
+   - Without MAC, switches can't know where to send data
+
+b) Security:
+   - MAC filtering: Allow/block devices based on their MAC
+   - Used in Wi-Fi security to restrict network access
+
+c) Network Troubleshooting:
+   - Helps identify which physical device is causing issues
+   - Used in ARP tables to map IPs to physical devices
+
+d) Device Identification:
+   - Uniquely identifies every network interface in the world
+   - Essential for Ethernet and Wi-Fi to function
+
+  END OF LECTURE 08

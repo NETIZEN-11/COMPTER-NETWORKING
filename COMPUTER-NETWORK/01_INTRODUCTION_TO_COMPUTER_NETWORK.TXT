@@ -1,0 +1,136 @@
+  LECTURE 01: INTRODUCTION TO COMPUTER NETWORK
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/CltcZTyF5nM
+
+TABLE OF CONTENTS
+-----------------
+1. What is a Computer Network?
+2. Why Do We Need Computer Networks?
+3. Types of Computer Networks
+4. Network Components
+5. How Networks Communicate
+6. Key Terminology
+
+
+1. WHAT IS A COMPUTER NETWORK?
+-------------------------------
+A computer network is a collection of two or more computers and other devices
+(like printers, routers, switches) that are connected together to share
+resources, data, and information.
+
+In simple terms:
+- When you connect two or more devices together so they can talk to each other
+  and share things — that is a computer network.
+- The Internet itself is the largest example of a computer network.
+
+Real-life example:
+- Your home Wi-Fi connects your phone, laptop, smart TV — all these devices
+  form a small computer network.
+
+2. WHY DO WE NEED COMPUTER NETWORKS?
+--------------------------------------
+Computer networks are essential for the following reasons:
+
+a) Resource Sharing:
+   - Printers, scanners, and storage devices can be shared among multiple
+     users without needing separate devices for each person.
+
+b) Data/Information Sharing:
+   - Files, documents, images, and videos can be easily transferred between
+     computers on a network.
+
+c) Communication:
+   - Email, instant messaging, video calls — all rely on computer networks.
+
+d) Remote Access:
+   - You can access your office computer from home through a network.
+
+e) Cost Efficiency:
+   - Instead of buying separate printers and storage for each computer,
+     one shared device serves everyone on the network.
+
+f) Reliability and Backup:
+   - Data can be stored on multiple machines, so if one fails, you still
+     have copies elsewhere.
+
+3. TYPES OF COMPUTER NETWORKS
+-------------------------------
+Networks are classified based on their geographical coverage:
+
+a) PAN (Personal Area Network):
+   - Range: Very small (within a person's workspace, ~10 meters)
+   - Example: Bluetooth connection between your phone and earbuds
+   - Used for personal devices
+
+b) LAN (Local Area Network):
+   - Range: Small area (a room, building, or campus)
+   - Example: Computers connected in a college lab or office
+   - High speed, low cost
+   - Owned privately
+
+c) MAN (Metropolitan Area Network):
+   - Range: A city or large campus
+   - Example: Cable TV network in a city
+   - Larger than LAN, smaller than WAN
+
+d) WAN (Wide Area Network):
+   - Range: Very large (countries, continents)
+   - Example: The Internet is the biggest WAN
+   - Uses telephone lines, satellites, fiber optic cables
+   - Lower speed compared to LAN, higher cost
+
+4. NETWORK COMPONENTS
+----------------------
+To build a network, you need the following components:
+
+a) End Devices (Hosts):
+   - Computers, laptops, phones, tablets, printers
+   - These are the source and destination of data
+
+b) Network Devices (Intermediary Devices):
+   - Router: Connects different networks together, directs traffic
+   - Switch: Connects devices within the same network
+   - Hub: Basic device that sends data to all connected devices
+   - Modem: Converts digital signals to analog and vice versa
+
+c) Transmission Media (Links):
+   - Wired: Ethernet cables (twisted pair), fiber optic cables
+   - Wireless: Wi-Fi, Bluetooth, satellite
+
+d) Protocols:
+   - Rules and standards that govern how data is transmitted
+   - Examples: TCP/IP, HTTP, FTP, SMTP
+
+e) Network Software:
+   - Operating systems, firewalls, network management tools
+
+5. HOW NETWORKS COMMUNICATE
+-----------------------------
+Communication in a network follows a basic pattern:
+
+Step 1: Sender prepares the data (e.g., typing a message)
+Step 2: Data is broken into small pieces called "packets"
+Step 3: Packets are sent through the network using transmission media
+Step 4: Intermediary devices (routers, switches) forward packets toward
+        the destination
+Step 5: Receiver reassembles the packets into the original data
+Step 6: Receiver processes and displays the data
+
+This entire process follows specific PROTOCOLS (rules) to ensure data
+reaches correctly and in order.
+
+6. KEY TERMINOLOGY
+-------------------
+- Node: Any device connected to a network
+- Host: A device that sends or receives data (like a computer)
+- Server: A computer that provides services/resources to other computers
+- Client: A computer that requests services from a server
+- Bandwidth: The maximum rate of data transfer across a network
+- Latency: The time delay in data transmission
+- Throughput: The actual rate of successful data transfer
+- Protocol: A set of rules governing data communication
+- Topology: The arrangement/layout of a network (bus, star, ring, mesh)
+- IP Address: A unique numerical address assigned to each device on a network
+- Packet: A small unit of data transmitted over a network
+
+  END OF LECTURE 01

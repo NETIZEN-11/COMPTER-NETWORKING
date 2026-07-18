@@ -1,0 +1,178 @@
+  LECTURE 02: WHAT REALLY HAPPENS WHEN YOU MAKE AN HTTP REQUEST?
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/_dCmQCiQmPE
+
+TABLE OF CONTENTS
+-----------------
+1. What is HTTP?
+2. The Journey of an HTTP Request (Step by Step)
+3. DNS Resolution
+4. TCP Connection (Three-Way Handshake)
+5. HTTP Request and Response
+6. How the Browser Renders the Page
+7. Key Concepts
+
+
+1. WHAT IS HTTP?
+-----------------
+HTTP = HyperText Transfer Protocol
+
+- HTTP is a protocol (set of rules) used for communication between a
+  web browser (client) and a web server.
+- When you type a URL in your browser (like https://www.google.com),
+  an HTTP request is made behind the scenes.
+- HTTP works on a REQUEST-RESPONSE model:
+  * Client sends a REQUEST
+  * Server sends back a RESPONSE
+
+2. THE JOURNEY OF AN HTTP REQUEST (STEP BY STEP)
+--------------------------------------------------
+When you type "www.example.com" in your browser and press Enter, here's
+what happens:
+
+Step 1: URL Parsing
+   - Browser reads the URL and identifies:
+     * Protocol: http:// or https://
+     * Domain name: www.example.com
+     * Path: /page (if any)
+     * Port: 80 (HTTP) or 443 (HTTPS) by default
+
+Step 2: DNS Lookup (Domain Name Resolution)
+   - Browser needs to find the IP address of "www.example.com"
+   - It checks in this order:
+     a) Browser cache (previously visited?)
+     b) Operating System cache
+     c) Router cache
+     d) ISP's DNS server
+     e) Root DNS servers → TLD servers → Authoritative DNS server
+   - Finally gets the IP address (e.g., 93.184.216.34)
+
+Step 3: TCP Connection (Three-Way Handshake)
+   - Browser establishes a reliable connection with the server using TCP
+   - Three-way handshake process:
+     a) SYN: Client sends a synchronization request to server
+     b) SYN-ACK: Server acknowledges and sends back its own SYN
+     c) ACK: Client acknowledges — connection is now established!
+
+Step 4: TLS/SSL Handshake (for HTTPS only)
+   - If using HTTPS, an additional security handshake happens
+   - This establishes encrypted communication
+   - Server sends its SSL certificate
+   - Both sides agree on encryption keys
+
+Step 5: HTTP Request Sent
+   - Browser sends an HTTP request to the server
+   - Request includes:
+     * Method: GET, POST, PUT, DELETE, etc.
+     * Headers: Browser info, accepted formats, cookies
+     * Body: (for POST requests) form data, JSON, etc.
+
+Step 6: Server Processes the Request
+   - Server receives the request
+   - Processes it (queries database, runs server-side code)
+   - Prepares the response
+
+Step 7: HTTP Response Received
+   - Server sends back an HTTP response containing:
+     * Status Code: 200 (OK), 404 (Not Found), 500 (Server Error), etc.
+     * Headers: Content type, cookies, caching info
+     * Body: The actual HTML, CSS, JavaScript, images, etc.
+
+Step 8: Browser Renders the Page
+   - Browser parses HTML → builds DOM tree
+   - Loads CSS → builds CSSOM tree
+   - Combines DOM + CSSOM → Render tree
+   - Paints pixels on screen
+   - Executes JavaScript
+
+3. DNS RESOLUTION (DETAILED)
+------------------------------
+DNS = Domain Name System
+
+- DNS is like a phone book for the Internet
+- It translates human-readable domain names into IP addresses
+- Example: www.google.com → 142.250.190.46
+
+DNS Hierarchy:
+   Root DNS Server (.)
+       ↓
+   TLD Server (.com, .org, .in)
+       ↓
+   Authoritative DNS Server (google.com)
+       ↓
+   Returns the IP address
+
+- DNS uses UDP protocol (port 53) for fast lookups
+- DNS responses are cached at multiple levels to speed up future lookups
+
+4. TCP CONNECTION (THREE-WAY HANDSHAKE)
+-----------------------------------------
+TCP = Transmission Control Protocol
+
+Why TCP?
+- Ensures reliable, ordered delivery of data
+- Guarantees that all packets arrive and are in correct order
+
+Three-Way Handshake:
+   Client ----[SYN]----> Server     (Hey, I want to connect!)
+   Client <--[SYN-ACK]-- Server     (OK, I'm ready too!)
+   Client ----[ACK]----> Server     (Great, let's start!)
+
+After this handshake, the connection is ESTABLISHED and data transfer begins.
+
+5. HTTP REQUEST AND RESPONSE
+------------------------------
+HTTP Request Example:
+   GET /index.html HTTP/1.1
+   Host: www.example.com
+   User-Agent: Chrome/120
+   Accept: text/html
+
+HTTP Response Example:
+   HTTP/1.1 200 OK
+   Content-Type: text/html
+   Content-Length: 1234
+
+   <html>
+   <body>Hello World!</body>
+   </html>
+
+Common HTTP Methods:
+   GET    - Retrieve data from server
+   POST   - Send data to server (create)
+   PUT    - Update existing data on server
+   DELETE - Remove data from server
+   PATCH  - Partially update data
+
+Common HTTP Status Codes:
+   1xx - Informational
+   2xx - Success (200 OK, 201 Created)
+   3xx - Redirection (301 Moved Permanently, 302 Found)
+   4xx - Client Error (400 Bad Request, 401 Unauthorized, 404 Not Found)
+   5xx - Server Error (500 Internal Server Error, 503 Service Unavailable)
+
+6. HOW THE BROWSER RENDERS THE PAGE
+--------------------------------------
+After receiving the HTML response:
+
+Step 1: Parse HTML → Create DOM (Document Object Model) tree
+Step 2: Parse CSS → Create CSSOM (CSS Object Model) tree
+Step 3: Combine DOM + CSSOM → Create Render Tree
+Step 4: Layout → Calculate position and size of each element
+Step 5: Paint → Draw pixels on screen
+Step 6: Execute JavaScript → Add interactivity
+
+If JavaScript modifies the DOM, steps 4-6 may repeat (reflow/repaint).
+
+7. KEY CONCEPTS
+-----------------
+- URL: Uniform Resource Locator — the address of a web resource
+- DNS: Domain Name System — translates domain names to IP addresses
+- TCP: Transmission Control Protocol — ensures reliable data delivery
+- HTTP/HTTPS: Protocol for web communication (HTTPS = encrypted)
+- TLS/SSL: Security protocols for encrypted communication
+- Status Code: Numeric code indicating the result of an HTTP request
+- Latency: Time taken for a request to travel from client to server
+- Round Trip Time (RTT): Time for a request to go and response to come back
+
+  END OF LECTURE 02
