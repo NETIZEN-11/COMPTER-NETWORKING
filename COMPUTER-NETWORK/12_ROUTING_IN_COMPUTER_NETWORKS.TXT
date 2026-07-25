@@ -1,0 +1,138 @@
+  LECTURE 12: HOW ROUTING DETERMINES YOUR DATA'S JOURNEY ACROSS NETWORKS
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/GBhaNXK-ows
+
+TABLE OF CONTENTS
+-----------------
+1. What is Routing?
+2. Router vs. Switch in Data Journey
+3. How Packets Travel Across Different Networks
+4. Routing Table and Next Hop
+5. MAC Address Rewriting vs. Fixed IP Addresses
+6. Step-by-Step Data Journey (Local to Remote Host)
+7. Key Routing Concepts (Default Gateway, Hop Count, TTL)
+
+
+1. WHAT IS ROUTING?
+-------------------
+Routing is the process of selecting a path for traffic in a network or across
+multiple networks. It is the core mechanism that allows data packets to travel
+from a source device on one network to a destination device on a completely
+different network across the world.
+
+In simple terms:
+- Switching handles traffic WITHIN the same local network (LAN).
+- Routing handles traffic BETWEEN different networks (WAN / Internet).
+
+Real-world Analogy:
+- A Switch is like a local postal worker delivering mail within your apartment building.
+- A Router is like the national postal hub that decides which highway, flight, or cargo ship
+  takes your package to another city or country.
+
+
+2. ROUTER VS. SWITCH IN DATA JOURNEY
+------------------------------------
+Understanding how routers and switches divide responsibilities:
+
+a) Switch (Layer 2 - Data Link Layer):
+   - Operates using MAC addresses.
+   - Connects devices within the SAME subnetwork/LAN.
+   - Frames sent to a switch keep their original Source and Destination MAC addresses.
+   - Does NOT inspect IP addresses.
+
+b) Router (Layer 3 - Network Layer):
+   - Operates using IP addresses.
+   - Connects DIFFERENT subnetworks/LANs together.
+   - Inspects destination IP addresses to decide where to send packets.
+   - REWRITES Layer 2 headers (Source & Destination MAC addresses) at each hop.
+
+
+3. HOW PACKETS TRAVEL ACROSS DIFFERENT NETWORKS
+-----------------------------------------------
+When Computer A (192.168.1.10) wants to send data to Computer B (142.250.183.14 - google.com):
+
+1. Local Network Check:
+   - Computer A calculates: "Is 142.250.183.14 on my local network?"
+   - Answer: NO! It is on a different network.
+
+2. Forward to Default Gateway:
+   - Computer A sends the packet to its Default Gateway (its local Router).
+   - Packet Layer 3: Source IP = 192.168.1.10, Dest IP = 142.250.183.14 (UNCHANGED throughout).
+   - Packet Layer 2: Source MAC = PC_A_MAC, Dest MAC = ROUTER_LAN_MAC.
+
+3. Router Processing (Hop by Hop):
+   - Router receives frame, strips Layer 2 header.
+   - Checks Layer 3 Destination IP (142.250.183.14) in its Routing Table.
+   - Determines the next router (Next Hop) to forward the packet to.
+   - Creates a NEW Layer 2 header:
+     Source MAC = Router_Exit_MAC, Dest MAC = Next_Router_Entry_MAC.
+   - Transmits packet to the next hop.
+
+
+4. ROUTING TABLE AND NEXT HOP
+-----------------------------
+Every router maintains a ROUTING TABLE. This is a lookup database containing paths to various
+network destinations.
+
+A Routing Table typically contains:
+- Destination Network (e.g., 10.0.0.0/8, 0.0.0.0/0)
+- Subnet Mask / CIDR notation
+- Next Hop IP Address (IP of the next router along the path)
+- Exit Interface (e.g., eth0, wlan0, GigabitEthernet0/1)
+- Metric / Distance (Cost of taking this route)
+
+Types of Routes:
+a) Directly Connected Routes: Networks physically attached to the router's interfaces.
+b) Static Routes: Manually configured by network administrators.
+c) Dynamic Routes: Automatically learned using Routing Protocols (RIP, OSPF, BGP).
+d) Default Route (0.0.0.0/0): The fallback route used when no specific route matches.
+
+
+5. MAC ADDRESS REWRITING VS. FIXED IP ADDRESSES
+------------------------------------------------
+A crucial concept in networking:
+
+┌────────────────────────┬─────────────────────────────────────────────────┐
+│ Concept                │ Behavior Across Network Hops                    │
+├────────────────────────┼─────────────────────────────────────────────────┤
+│ Source & Dest IP       │ STAYS THE SAME from end-to-end (sender to dest) │
+│ Source & Dest MAC      │ CHANGES at every router hop along the path      │
+└────────────────────────┴─────────────────────────────────────────────────┘
+
+Why does MAC Address change?
+- MAC addresses are ONLY valid on local link segments (Ethernet cable, local Wi-Fi).
+- Once a packet crosses a router into a new physical network, old MAC addresses are useless.
+- The router encapsulates the IP packet inside a brand new Layer 2 frame suited for the next hop.
+
+
+6. STEP-BY-STEP DATA JOURNEY (LOCAL TO REMOTE HOST)
+---------------------------------------------------
+Scenario: PC 1 (192.168.1.5) sends a message to Web Server (172.16.0.10) via Router 1 and Router 2.
+
+Step 1 (PC 1 to Router 1):
+  [IP: 192.168.1.5 -> 172.16.0.10 | MAC: MAC_PC1 -> MAC_R1_in]
+  - PC1 broadcasts ARP to get Router 1's MAC address.
+  - PC1 encapsulates IP packet into Ethernet frame for Router 1.
+
+Step 2 (Router 1 to Router 2):
+  [IP: 192.168.1.5 -> 172.16.0.10 | MAC: MAC_R1_out -> MAC_R2_in]
+  - Router 1 strips Layer 2 frame, looks up Dest IP (172.16.0.10) in routing table.
+  - Router 1 decrements TTL by 1.
+  - Router 1 uses ARP to find MAC of Router 2 entry interface.
+  - Router 1 wraps IP packet in new frame for Router 2.
+
+Step 3 (Router 2 to Web Server):
+  [IP: 192.168.1.5 -> 172.16.0.10 | MAC: MAC_R2_out -> MAC_Server]
+  - Router 2 strips frame, sees Server is directly connected to its local interface.
+  - Router 2 uses ARP to get Server MAC address.
+  - Router 2 delivers frame directly to Web Server.
+
+
+7. KEY ROUTING CONCEPTS
+-----------------------
+- Default Gateway: The IP address of the router interface on your local subnet that leads to external networks.
+- Hop Count: The number of routers a packet passes through on its way to the destination.
+- TTL (Time To Live): An 8-bit field in IP header. Decremented by 1 at each router. Prevents infinite loops.
+- Next Hop: The next router IP address to which a packet should be forwarded.
+
+  END OF LECTURE 12

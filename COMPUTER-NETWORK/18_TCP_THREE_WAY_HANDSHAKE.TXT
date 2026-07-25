@@ -1,0 +1,110 @@
+  LECTURE 18: UNVEILING TCP 3-WAY HANDSHAKE: THE BACKBONE OF RELIABLE CONNECTIONS
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/xkP8iBAdgck
+
+TABLE OF CONTENTS
+-----------------
+1. Why Do We Need a 3-Way Handshake?
+2. TCP Control Flags Review (SYN & ACK)
+3. Step 1: SYN (Synchronize)
+4. Step 2: SYN-ACK (Synchronize-Acknowledgment)
+5. Step 3: ACK (Acknowledgment)
+6. Complete State Diagram & Transitions
+7. Connection Teardown (4-Way Handshake / FIN-ACK)
+
+
+1. WHY DO WE NEED A 3-WAY HANDSHAKE?
+------------------------------------
+Before a client and server can exchange actual data over TCP (like fetching a web page or REST API response),
+they MUST establish a reliable connection session.
+
+The 3-Way Handshake achieves three critical objectives:
+1. Verifies that BOTH client and server are online, active, and reachable.
+2. Synchronizes Initial Sequence Numbers (ISN) for both directions of communication.
+3. Negotiates connection parameters (such as Maximum Segment Size - MSS, Window Scaling).
+
+
+2. TCP CONTROL FLAGS REVIEW (SYN & ACK)
+----------------------------------------
+In the 20-byte TCP header, 6 control bits (flags) govern connection lifecycle:
+
+- SYN (Synchronize): Used to initiate a connection and synchronize sequence numbers.
+- ACK (Acknowledgment): Used to acknowledge received data or connection requests.
+- FIN (Finish): Used to close down a connection cleanly when data transfer ends.
+- RST (Reset): Forcefully resets/aborts a connection when error occurs or port is closed.
+
+
+3. STEP 1: SYN (SYNCHRONIZE)
+----------------------------
+Client Initiates:
+- Client picks an Initial Sequence Number (e.g., `Seq = 100` - randomized for security).
+- Client sets `SYN = 1` flag in TCP header.
+- Sends SYN segment to Server port (e.g., Port 443).
+
+Packet State:
+  Client -> Server: [SYN=1, ACK=0, Seq=100, Ack=0]
+
+Client State: Changes from `CLOSED` to `SYN-SENT`.
+
+
+4. STEP 2: SYN-ACK (SYNCHRONIZE-ACKNOWLEDGMENT)
+------------------------------------------------
+Server Responds:
+- Server receives SYN packet on listening port.
+- Server agrees to connect, generates its OWN Initial Sequence Number (e.g., `Seq = 300`).
+- Server acknowledges Client's sequence number by setting `Ack = 101` (Client Seq + 1).
+- Server sets both `SYN = 1` and `ACK = 1` flags.
+
+Packet State:
+  Server -> Client: [SYN=1, ACK=1, Seq=300, Ack=101]
+
+Server State: Changes from `LISTEN` to `SYN-RECEIVED`.
+
+
+5. STEP 3: ACK (ACKNOWLEDGMENT)
+-------------------------------
+Client Confirms:
+- Client receives SYN-ACK from server.
+- Client acknowledges Server's sequence number by setting `Ack = 301` (Server Seq + 1).
+- Client sets `ACK = 1` flag (SYN flag is now 0).
+- Client can include initial application payload (e.g., HTTP GET request) right inside or along with this ACK!
+
+Packet State:
+  Client -> Server: [SYN=0, ACK=1, Seq=101, Ack=301]
+
+Connection Status:
+- Client State: Changes to `ESTABLISHED`.
+- Server State: Changes to `ESTABLISHED`.
+- Both sides are now ready for two-way data flow!
+
+
+6. COMPLETE STATE DIAGRAM & TRANSITIONS
+---------------------------------------
+Visual Handshake Flow:
+
+   CLIENT                                                  SERVER
+   (CLOSED)                                               (LISTEN)
+      │                                                      │
+      │ ────── Step 1: SYN (Seq=100) ──────────────────────> │
+   (SYN-SENT)                                                │
+      │                                                (SYN-RECEIVED)
+      │ <───── Step 2: SYN-ACK (Seq=300, Ack=101) ───────── │
+      │                                                      │
+ (ESTABLISHED)                                               │
+      │ ────── Step 3: ACK (Seq=101, Ack=301) ──────────────> │
+      │                                                 (ESTABLISHED)
+      │                                                      │
+      ├──────────────── DATA TRANSFER BEGINS ────────────────┤
+
+
+7. CONNECTION TEARDOWN (4-WAY HANDSHAKE / FIN-ACK)
+--------------------------------------------------
+Once data exchange concludes, the TCP session is terminated gracefully using a 4-Way Handshake:
+
+1. Client sends `FIN` (Seq=X) -> Client state `FIN-WAIT-1`.
+2. Server responds with `ACK` (Ack=X+1) -> Client state `FIN-WAIT-2`.
+3. Server sends its own `FIN` (Seq=Y) -> Server state `LAST-ACK`.
+4. Client responds with `ACK` (Ack=Y+1) -> Client enters `TIME-WAIT` (waits 2*MSL to ensure ACK received).
+5. Both connection sockets return to `CLOSED`.
+
+  END OF LECTURE 18
