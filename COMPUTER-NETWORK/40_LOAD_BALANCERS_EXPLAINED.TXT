@@ -1,0 +1,327 @@
+  LECTURE 40: LOAD BALANCERS EXPLAINED
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/CI7Dx-m1eQ4
+
+TABLE OF CONTENTS
+-----------------
+1. The Problem Load Balancers Solve
+2. What is a Load Balancer?
+3. How Load Balancing Works
+4. Load Balancing Algorithms
+5. Types of Load Balancers (L4 vs L7)
+6. Health Checks and Failover
+7. Session Persistence (Sticky Sessions)
+8. Load Balancer High Availability
+9. Cloud Load Balancers
+10. Load Balancer vs Reverse Proxy
+
+
+1. THE PROBLEM LOAD BALANCERS SOLVE
+--------------------------------------
+Imagine a popular website receiving 1 MILLION requests per day:
+
+Single Server Problem:
+   - One server has limited CPU, RAM, network bandwidth.
+   - At peak traffic, it gets overwhelmed and crashes.
+   - All users experience downtime.
+   - Single Point of Failure (SPOF): If server dies, entire site goes down.
+
+Solution: Add MORE servers (horizontal scaling).
+   - Run multiple identical servers.
+   - Distribute traffic across all of them.
+   - No single server is overwhelmed.
+   - If one fails, others continue serving.
+
+But now: How do users know which server to connect to?
+   - You can't give users 10 different IP addresses.
+   - You need ONE entry point that DISTRIBUTES traffic.
+
+That entry point is the LOAD BALANCER.
+
+
+2. WHAT IS A LOAD BALANCER?
+-----------------------------
+A load balancer is a device or software that:
+   1. Acts as the SINGLE ENTRY POINT for all incoming traffic.
+   2. DISTRIBUTES requests across a pool of BACKEND SERVERS.
+   3. MONITORS server health and routes traffic only to healthy servers.
+
+Key terms:
+   - Frontend / VIP: The IP/hostname users connect to (Virtual IP).
+   - Backend Pool: Group of servers behind the load balancer.
+   - Upstream Server / Origin Server: Individual backend servers.
+
+Benefits:
+   a) High Availability: No single point of failure.
+   b) Scalability: Add/remove servers without user impact.
+   c) Performance: Distribute load; no server overwhelmed.
+   d) Flexibility: Take servers offline for maintenance without downtime.
+   e) Security: Backend servers not directly exposed to internet.
+
+Real-life analogy:
+   - A call center with multiple agents.
+   - Incoming calls go to the receptionist (load balancer).
+   - Receptionist routes each call to an available agent (server).
+   - If an agent is busy, call goes to another. If agent is sick
+     (server down), calls automatically go to other agents.
+
+
+3. HOW LOAD BALANCING WORKS
+------------------------------
+Basic flow:
+
+Step 1: User sends request to www.example.com.
+Step 2: DNS resolves to Load Balancer's IP (the VIP).
+Step 3: Load balancer receives the request.
+Step 4: Load balancer selects a backend server (using algorithm).
+Step 5: Load balancer FORWARDS the request to selected server.
+Step 6: Backend server processes request, sends response.
+Step 7: Load balancer receives response from server.
+Step 8: Load balancer forwards response to user.
+
+   User
+     |
+     ↓
+   Load Balancer (VIP: 203.0.113.100)
+     /       |       \
+    /        |        \
+Server 1  Server 2  Server 3
+(10.0.0.1)(10.0.0.2)(10.0.0.3)
+
+Note: The user NEVER directly knows the backend server's IP.
+All they see is the load balancer's public IP/hostname.
+
+
+4. LOAD BALANCING ALGORITHMS
+------------------------------
+How does the load balancer decide which server to send traffic to?
+
+a) Round Robin:
+   - Requests distributed in CIRCULAR order (1, 2, 3, 1, 2, 3...).
+   - Simple, fair — each server gets equal number of requests.
+   - PROBLEM: Doesn't account for server capacity or request duration.
+   - Request 1 → Server 1, Request 2 → Server 2, Request 3 → Server 3,
+     Request 4 → Server 1 (repeat)
+
+b) Weighted Round Robin:
+   - Like round robin but servers with MORE capacity get more requests.
+   - Server 1 (8 CPU) gets 2x more requests than Server 2 (4 CPU).
+   - Weights: Server 1: Weight 2, Server 2: Weight 1.
+   - Sequence: 1, 1, 2, 1, 1, 2...
+
+c) Least Connections:
+   - New request goes to server with FEWEST active connections.
+   - Better than round robin for long-lived connections.
+   - Accounts for varying request durations.
+   - Example: Server 1 has 10 connections, Server 2 has 3 → Send to Server 2.
+
+d) Weighted Least Connections:
+   - Combines least connections with server capacity weighting.
+   - Considers both current load and server capacity.
+
+e) IP Hash / Source IP Hash:
+   - Uses HASH of client's IP address to select server.
+   - Same client IP always goes to SAME server.
+   - Provides sticky sessions without cookies.
+   - Problem: Doesn't balance evenly if many users share one IP (NAT).
+
+f) Least Response Time:
+   - Sends to server with lowest RESPONSE TIME and fewest connections.
+   - Actively measures and uses server performance.
+   - Good for ensuring optimal user experience.
+
+g) Random:
+   - Randomly selects a server.
+   - Simple, surprisingly effective at scale.
+
+h) URL/Resource Hash:
+   - Hash of the requested URL determines the server.
+   - Same URL always → same server (good for caching).
+
+
+5. TYPES OF LOAD BALANCERS (L4 VS L7)
+----------------------------------------
+Layer 4 Load Balancer (Transport Layer):
+   - Operates on TCP/UDP layer (IP + Port).
+   - Routes based on: Source IP, Destination IP, Port.
+   - Does NOT look at content (application data).
+   - Very FAST (no content parsing).
+   - Maintains persistent TCP connections (pass-through or terminate).
+   - Example: AWS Network Load Balancer (NLB), LVS (Linux Virtual Server).
+   - Use case: Any TCP/UDP traffic; ultra-high performance; gaming,
+     streaming, databases.
+
+Layer 7 Load Balancer (Application Layer):
+   - Operates on HTTP/HTTPS/WebSocket layer.
+   - Routes based on: URL, HTTP headers, cookies, method, content.
+   - Can inspect and MODIFY HTTP traffic.
+   - More INTELLIGENT routing decisions:
+     - /api → Server pool A
+     - /images → Server pool B (image CDN)
+     - /checkout → Server pool C (secure servers)
+     - Mobile user-agent → Mobile app servers
+   - Can perform SSL termination (decrypt HTTPS).
+   - Slower than L4 but much smarter.
+   - Examples: AWS Application Load Balancer (ALB), Nginx, HAProxy,
+     F5 BIG-IP.
+   - Use case: HTTP/HTTPS web apps, microservices, APIs.
+
+   ┌────────────────────┬──────────────────┬────────────────────────┐
+   │ Feature            │ L4 LB            │ L7 LB                  │
+   ├────────────────────┼──────────────────┼────────────────────────┤
+   │ Protocol           │ TCP/UDP          │ HTTP/HTTPS/WebSocket   │
+   │ Routing basis      │ IP/Port          │ URL, headers, cookies  │
+   │ Content inspection │ No               │ Yes                    │
+   │ SSL termination    │ Can (passthrough)│ Yes (decrypt/inspect)  │
+   │ Speed              │ Faster           │ Slightly slower        │
+   │ Flexibility        │ Less             │ More                   │
+   └────────────────────┴──────────────────┴────────────────────────┘
+
+
+6. HEALTH CHECKS AND FAILOVER
+--------------------------------
+A load balancer must know which backend servers are HEALTHY.
+
+Health Check Types:
+
+a) TCP Health Check:
+   - Attempts to establish a TCP connection to server:port.
+   - If connection succeeds → server is HEALTHY.
+   - Simple but doesn't verify the application is working.
+
+b) HTTP/HTTPS Health Check:
+   - Sends HTTP GET request to a specific path (e.g., /health).
+   - Expects specific response code (200 OK) and/or body.
+   - More accurate: verifies application is actually responding.
+
+c) Custom Health Check:
+   - Send specific command and check for specific response.
+   - For databases: test an actual DB query.
+
+Health Check Parameters:
+   - Interval: How often to check (every 10 seconds).
+   - Timeout: How long to wait for response (3 seconds).
+   - Unhealthy Threshold: How many failures before marking unhealthy (2).
+   - Healthy Threshold: How many successes to mark healthy again (3).
+
+Failover Process:
+   - Server fails health check 2 times → Marked UNHEALTHY.
+   - Load balancer stops sending traffic to that server.
+   - Traffic redistributed among healthy servers.
+   - Server recovers, passes 3 health checks → Marked HEALTHY.
+   - Traffic resumes to recovered server.
+
+
+7. SESSION PERSISTENCE (STICKY SESSIONS)
+------------------------------------------
+Problem: Some applications store session data on the SERVER (not shared).
+   - User logs in → session stored on Server 1.
+   - Next request → load balancer sends to Server 2.
+   - Server 2 doesn't have the session → User is logged OUT!
+
+Solution: STICKY SESSIONS (also called Session Affinity)
+   - Ensure the SAME USER always goes to the SAME SERVER for a session.
+
+Methods:
+   a) Cookie-based Stickiness:
+      - Load balancer inserts a cookie identifying which server.
+      - On subsequent requests, cookie routes user to same server.
+      - Most common and flexible method.
+
+   b) Source IP-based Stickiness:
+      - Same IP → same server (hash of client IP).
+      - Simple but problematic if many users share one IP (NAT).
+
+   c) URL/Query Parameter-based:
+      - Session ID in URL routes to same server.
+
+Better Solution: STATELESS applications
+   - Store session data in shared storage (Redis, database) — NOT on server.
+   - Any server can handle any request; no sticky sessions needed.
+   - This is the preferred modern approach (microservices, cloud native).
+
+
+8. LOAD BALANCER HIGH AVAILABILITY
+-------------------------------------
+The load balancer itself can be a SINGLE POINT OF FAILURE!
+
+Solution: Deploy load balancers in PAIRS (Active-Passive or Active-Active).
+
+a) Active-Passive (Primary-Standby):
+   - One LB active, one in standby.
+   - Standby monitors primary via heartbeat.
+   - If primary fails, standby takes over the VIP (IP failover).
+   - Protocols: VRRP (Virtual Router Redundancy Protocol), HSRP.
+   - Failover time: Seconds.
+
+b) Active-Active:
+   - Both load balancers handle traffic simultaneously.
+   - Traffic split between both (double capacity).
+   - If one fails, other takes all traffic.
+   - More complex to configure.
+
+DNS-based Load Balancing:
+   - Return multiple IPs from DNS query (round-robin DNS).
+   - Clients connect to different IPs.
+   - Simple but limited: No health checking, DNS TTL delays.
+
+
+9. CLOUD LOAD BALANCERS
+-------------------------
+Major cloud providers offer managed load balancer services:
+
+AWS (Amazon Web Services):
+   - Application Load Balancer (ALB): L7, HTTP/HTTPS/WebSocket.
+   - Network Load Balancer (NLB): L4, ultra-high performance TCP/UDP.
+   - Gateway Load Balancer (GWLB): For network appliances.
+   - Classic Load Balancer (CLB): Legacy, being phased out.
+
+GCP (Google Cloud Platform):
+   - Cloud Load Balancing: Global, L4 and L7.
+   - HTTP(S) Load Balancer: Global, L7.
+   - TCP/UDP Load Balancer: Regional, L4.
+
+Azure (Microsoft):
+   - Azure Load Balancer: L4 (internal or public).
+   - Application Gateway: L7 with WAF (Web Application Firewall).
+   - Azure Front Door: Global HTTP LB + CDN + WAF.
+
+Advantages of cloud LBs:
+   - Managed service (no infrastructure to maintain).
+   - Auto-scaling (handles traffic spikes automatically).
+   - Integration with other cloud services.
+   - Global load balancing (route to nearest region).
+
+
+10. LOAD BALANCER VS REVERSE PROXY
+-------------------------------------
+These are related but different concepts:
+
+Reverse Proxy:
+   - Sits in FRONT of servers, forwards client requests to backend.
+   - Hides backend server identities.
+   - Can provide: SSL termination, caching, compression, authentication.
+   - ONE server behind (or a few).
+   - Examples: Nginx, Apache as reverse proxy.
+
+Load Balancer:
+   - Specifically designed to DISTRIBUTE traffic across MULTIPLE servers.
+   - Primary function is distribution and health management.
+   - ALL load balancers are reverse proxies, but NOT all reverse
+     proxies are load balancers.
+
+In practice, tools like Nginx and HAProxy can act as BOTH:
+   - Nginx: Web server + Reverse proxy + Load balancer + SSL terminator.
+   - HAProxy: High availability load balancer.
+
+Summary:
+   - Load balancer = distributes traffic across multiple servers.
+   - Prevents single points of failure; improves performance.
+   - Algorithms: Round Robin, Least Connections, IP Hash, etc.
+   - L4 LB: Fast, TCP/UDP level.
+   - L7 LB: Smart, HTTP-aware, can route by URL/headers.
+   - Health checks automatically route around failed servers.
+   - Sticky sessions for stateful apps; prefer stateless design.
+   - Always make LBs themselves highly available (pairs).
+
+  END OF LECTURE 40

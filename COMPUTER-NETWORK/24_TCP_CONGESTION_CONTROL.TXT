@@ -1,96 +1,165 @@
-  LECTURE 24: TCP CONGESTION CONTROL: ALGORITHMS AND MECHANISMS
+  LECTURE 24: TCP CONGESTION CONTROL (AIMD, SLOW START & MODERN ALGORITHMS)
   Series: Chai aur Computer Network
   Video: https://youtu.be/B3JwzcPTZDw
 
 TABLE OF CONTENTS
 -----------------
-1. Introduction to TCP Congestion Control
-2. Flow Control vs. Congestion Control
-3. Congestion Window (cwnd) & Transmission Window (swnd)
-4. The Four Core Phases of TCP Congestion Control
-   - Slow Start
-   - Congestion Avoidance
-   - Fast Retransmit
-   - Fast Recovery
-5. Congestion Detection Signals (Timeout vs. 3 Duplicate ACKs)
-6. Congestion Control Algorithms (Tahoe, Reno, CUBIC, BBR)
-7. Summary & Key Takeaways
+1. What is Network Congestion? (The Shared Buffer Bottleneck)
+2. Congestion Window (`cwnd`) vs Receiver Advertised Window (`rwnd`)
+3. The Effective Transmission Formula: min(cwnd, rwnd)
+4. The Four Pillars of Classic TCP Congestion Control (RFC 5681)
+5. Phase 1: Slow Start (Exponential Acceleration up to ssthresh)
+6. Phase 2: Congestion Avoidance (Additive Increase / Linear Growth)
+7. Phase 3: Fast Retransmit (Triple Duplicate ACK Trigger)
+8. Phase 4: Fast Recovery (Multiplicative Decrease)
+9. Evolution of Loss-Based Algorithms: Tahoe vs Reno vs CUBIC
+10. The Modern Paradigm: Google BBR (Model-Based) & Kernel Tuning
 
 
-1. INTRODUCTION TO TCP CONGESTION CONTROL
------------------------------------------
-Network congestion occurs when the volume of traffic injected into intermediate routers and links 
-exceeds their buffering and packet-processing capabilities. 
-TCP Congestion Control dynamically regulates data transmission rates to prevent network collapse.
+1. WHAT IS NETWORK CONGESTION? (THE SHARED BUFFER BOTTLENECK)
+------------------------------------------------------------
+When multiple computers transmit packets through a shared intermediate router
+faster than the router's egress interface can output them:
+- Packets queue up in the router's internal FIFO memory buffers.
+- When the router's queue fills to 100% capacity, BUFFER OVERFLOW occurs.
+- The router begins dropping incoming packets indiscriminately (Tail Drop).
+- If all senders aggressively retransmit dropped packets at the same time,
+  the network suffers CONGESTIVE COLLAPSE (throughput plummets to near zero).
+
+Congestion Control is the algorithm that prevents the Internet from collapsing.
 
 
-2. FLOW CONTROL VS. CONGESTION CONTROL
---------------------------------------
-- Flow Control (`rwnd`): Manages speed between single sender and single receiver (receiver buffer constraint).
-- Congestion Control (`cwnd`): Manages overall network health across shared intermediate routers and switches.
+2. CONGESTION WINDOW (`CWND`) VS RECEIVER ADVERTISED WINDOW (`RWND`)
+--------------------------------------------------------------------
+A TCP sender is constrained by TWO independent windows:
 
-Transmission Window Limit:
-  Effective Window = Minimum( `cwnd` , `rwnd` )
+1. `rwnd` (Receiver Window):
+   - Advertised explicitly in the TCP header by the destination host.
+   - Measures available socket memory on the RECEIVER.
 
-
-3. CONGESTION WINDOW (CWND) & TRANSMISSION WINDOW (SWND)
---------------------------------------------------------
-- Congestion Window (`cwnd`): State variable maintained by sender estimating available network capacity.
-- Slow Start Threshold (`ssthresh`): Boundary variable separating exponential growth (Slow Start) from linear growth (Congestion Avoidance).
-
-
-4. THE FOUR CORE PHASES OF TCP CONGESTION CONTROL
--------------------------------------------------
-
-Phase 1: Slow Start
--------------------
-- Initial state of connection (`cwnd` = 1 MSS or 10 MSS in modern kernels).
-- For every ACK received, `cwnd` increases by 1 MSS.
-- Effective behavior: `cwnd` DOUBLES every Round-Trip Time (RTT) (Exponential Growth: 1 -> 2 -> 4 -> 8 -> 16).
-- Continues until `cwnd` reaches `ssthresh` or packet loss occurs.
-
-Phase 2: Congestion Avoidance
------------------------------
-- Triggered when `cwnd` >= `ssthresh`.
-- Growth transitions from exponential to LINEAR.
-- For every RTT, `cwnd` increases by 1 MSS (`cwnd = cwnd + 1/cwnd` per ACK).
-- Probes network capacity conservatively to avoid tripping buffer limits.
-
-Phase 3: Fast Retransmit
-------------------------
-- When receiver gets out-of-order packets due to 1 missing segment, it immediately re-sends duplicate ACKs.
-- Upon receiving 3 Duplicate ACKs, sender retransmits missing segment IMMEDIATELY without waiting for retransmission timer (RTO) to expire.
-
-Phase 4: Fast Recovery
-----------------------
-- After Fast Retransmit, sender sets `ssthresh = cwnd / 2` and `cwnd = ssthresh + 3 MSS`.
-- Continues transmission without dropping back to Slow Start (1 MSS).
+2. `cwnd` (Congestion Window):
+   - Maintained privately by the SENDER in kernel state.
+   - It is NEVER transmitted across the wire!
+   - Measures the estimated available bandwidth and buffer capacity of the INTERMEDIATE NETWORK.
 
 
-5. CONGESTION DETECTION SIGNALS
--------------------------------
-1. Severe Congestion (Retransmission Timeout - RTO):
-   - Router queue overflow drops packet completely.
-   - Action: `ssthresh` set to `cwnd / 2`, `cwnd` reset to 1 MSS (Re-enters Slow Start).
+3. THE EFFECTIVE TRANSMISSION FORMULA: MIN(CWND, RWND)
+------------------------------------------------------
+At any given millisecond, the maximum amount of unacknowledged data a sender
+is permitted to have in flight is strictly governed by:
 
-2. Mild Congestion (3 Duplicate ACKs):
-   - Packet dropped, but subsequent packets arrived out-of-order.
-   - Action: Multiplicative Decrease (`ssthresh = cwnd / 2`), enters Fast Recovery.
+   `Max_Bytes_In_Flight = MIN(cwnd, rwnd)`
 
-
-6. CONGESTION CONTROL ALGORITHMS
---------------------------------
-- TCP Tahoe: Resets `cwnd = 1 MSS` on both Timeout and 3 Duplicate ACKs.
-- TCP Reno: Uses Fast Recovery; cuts `cwnd` in half on 3 Duplicate ACKs instead of resetting to 1.
-- TCP CUBIC: Default algorithm in Linux & Windows; uses cubic function for window growth independent of RTT.
-- Google BBR (Bottleneck Bandwidth and RTT): Model-based congestion control; measures actual link bandwidth and propagation delay rather than loss.
+- If `rwnd < cwnd`: The connection is RECEIVER-LIMITED (Flow control throttles transmission).
+- If `cwnd < rwnd`: The connection is NETWORK-LIMITED (Congestion control throttles transmission).
 
 
-7. SUMMARY & KEY TAKEAWAYS
---------------------------
-- Effective sending window size is `Min(cwnd, rwnd)`.
-- Slow Start grows exponentially; Congestion Avoidance grows linearly.
-- 3 Duplicate ACKs trigger Fast Retransmit and Fast Recovery.
-- Retransmission timeout triggers drastic reset to 1 MSS.
+4. THE FOUR PILLARS OF CLASSIC TCP CONGESTION CONTROL (RFC 5681)
+----------------------------------------------------------------
+TCP uses the AIMD (Additive Increase / Multiplicative Decrease) feedback law
+implemented through 4 interrelated algorithmic phases:
+1. Slow Start (Exponential growth)
+2. Congestion Avoidance (Linear growth)
+3. Fast Retransmit (Rapid packet recovery)
+4. Fast Recovery (Preventing drop back to Slow Start)
 
-  END OF LECTURE 24
+
+5. PHASE 1: SLOW START (EXPONENTIAL ACCELERATION UP TO SSTHRESH)
+----------------------------------------------------------------
+Despite its name, "Slow Start" grows EXPONENTIALLY fast!
+
+Algorithm:
+- At connection start, `cwnd` is initialized to a small value (historically 1 MSS,
+  modern Linux defaults to 10 MSS = approx 14,600 bytes).
+- For EVERY ACK received, `cwnd` is increased by 1 MSS:
+  * RTT 1: Send 1 segment  -> Receive 1 ACK -> cwnd becomes 2 MSS.
+  * RTT 2: Send 2 segments -> Receive 2 ACKs -> cwnd becomes 4 MSS.
+  * RTT 3: Send 4 segments -> Receive 4 ACKs -> cwnd becomes 8 MSS.
+  * RTT 4: Send 8 segments -> Receive 8 ACKs -> cwnd becomes 16 MSS.
+- The window DOUBLES every Round Trip Time (2^n)!
+
+When does Slow Start stop?
+- When `cwnd` reaches `ssthresh` (Slow Start Threshold), TCP transitions into
+  Congestion Avoidance.
+
+
+6. PHASE 2: CONGESTION AVOIDANCE (ADDITIVE INCREASE / LINEAR GROWTH)
+--------------------------------------------------------------------
+Once `cwnd >= ssthresh`, exponential growth is too risky because the network
+is approaching its capacity limit.
+
+Algorithm:
+- Instead of doubling, `cwnd` increases by only 1 MSS per entire RTT:
+  `cwnd = cwnd + (1 / cwnd)` for each ACK.
+- Produces a smooth, linear ramp (the "Additive Increase" in AIMD).
+- TCP gently probes for additional available bandwidth until packet loss occurs.
+
+
+7. PHASE 3: FAST RETRANSMIT (TRIPLE DUPLICATE ACK TRIGGER)
+----------------------------------------------------------
+Packet loss is detected in one of two ways:
+1. Retransmission Timeout (RTO Timer Expired):
+   - Severe congestion; no packets are returning.
+   - `ssthresh` is set to `cwnd / 2`.
+   - `cwnd` is reset to 1 MSS!
+   - TCP falls all the way back to SLOW START.
+
+2. Receiving 3 Duplicate ACKs:
+   - Indicates a single segment was lost, but subsequent segments are still
+     reaching the receiver.
+   - TCP immediately retransmits the missing segment WITHOUT waiting for the RTO timer!
+
+
+8. PHASE 4: FAST RECOVERY (MULTIPLICATIVE DECREASE)
+---------------------------------------------------
+In TCP Reno:
+- Instead of resetting `cwnd` back to 1 MSS upon receiving 3 duplicate ACKs:
+  * `ssthresh = cwnd / 2` (Multiplicative Decrease: cuts window in half).
+  * `cwnd = ssthresh + 3 MSS`.
+  * TCP skips Slow Start and resumes Congestion Avoidance directly from the halved window!
+- Creates the famous TCP "Sawtooth Waveform" pattern on bandwidth graphs.
+
+
+9. EVOLUTION OF LOSS-BASED ALGORITHMS: TAHOE VS RENO VS CUBIC
+-------------------------------------------------------------
+1. TCP Tahoe (1988):
+   - First congestion control implementation by Van Jacobson.
+   - On any packet loss (RTO or 3 dup ACKs): Always reset `cwnd = 1`. Very harsh penalty.
+
+2. TCP Reno (1990):
+   - Introduced Fast Retransmit and Fast Recovery (AIMD sawtooth).
+
+3. TCP NewReno (RFC 3782):
+   - Improved Fast Recovery when multiple packets in a single window are lost.
+
+4. TCP CUBIC (RFC 8312):
+   - Replaced linear growth with a CUBIC function (concave then convex).
+   - Rapidly ramps back up to the previous operating capacity, slows down near
+     the saturation threshold, and then probes forward.
+   - Default congestion control in Linux and Windows 11 for high-BDP networks.
+
+
+10. THE MODERN PARADIGM: GOOGLE BBR & KERNEL TUNING
+---------------------------------------------------
+a) The Bufferbloat Problem:
+   - Modern routers have massive memory buffers.
+   - Loss-based algorithms (Reno/CUBIC) only back off when packets are DROPPED.
+   - As a result, buffers stay 100% full, causing massive queuing latency (Bufferbloat)
+     without increasing actual throughput!
+
+b) Google BBR (Bottleneck Bandwidth and RTT):
+   - Paradigm shift: Does NOT equate packet loss with congestion!
+   - Instead, BBR continuously measures:
+     1. Maximum Bottleneck Bandwidth (max delivery rate).
+     2. Minimum Round Trip Time (RTprop).
+   - Regulates sending rate to keep buffers empty while maximizing throughput!
+   - Widely used by YouTube, Google.com, and modern CDNs.
+
+c) Checking & Tuning Congestion Control on Linux:
+   - Check available algorithms:
+     `sysctl net.ipv4.tcp_available_congestion_control`
+     (Output: `cubic reno bbr`)
+   - Check current active algorithm:
+     `sysctl net.ipv4.tcp_congestion_control`
+   - Enable BBR:
+     `sudo sysctl -w net.ipv4.tcp_congestion_control=bbr`

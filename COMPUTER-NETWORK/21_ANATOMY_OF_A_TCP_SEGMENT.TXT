@@ -1,96 +1,166 @@
-  LECTURE 21: ANATOMY OF A TCP SEGMENT: FIELDS, FLAGS & HEADER STRUCTURE EXPLAINED
+  LECTURE 21: ANATOMY OF A TCP SEGMENT (BIT-LEVEL HEADER DEEP DIVE)
   Series: Chai aur Computer Network
   Video: https://youtu.be/_d4_vkSQIEk
 
 TABLE OF CONTENTS
 -----------------
-1. Introduction to TCP Segment Anatomy
-2. Detailed Breakdown of 20-Byte Header Fields
-3. TCP Control Flags Deep Dive (6 Core Flags)
-4. Advanced Flags (ECE, CWR, NS)
-5. TCP Options Field & Scale Factor
-6. Summary & Key Takeaways
+1. Overview of the TCP Segment Header (20 to 60 Bytes)
+2. Complete Bit-Level Architecture Diagram
+3. Port Numbers, Sequence Numbers & Acknowledgment Numbers
+4. Data Offset (Header Length) and Reserved Bits
+5. The Nine TCP Control Flags Explained in Detail
+6. Window Size Field (16 Bits) & Flow Control
+7. Checksum & Urgent Pointer Fields
+8. TCP Options (MSS, Window Scale, SACK, Timestamps) & Padding
+9. The Difference Between PSH (Push) and URG (Urgent)
+10. Step-by-Step Packet Inspection in Wireshark
 
 
-1. INTRODUCTION TO TCP SEGMENT ANATOMY
---------------------------------------
-At Layer 4 (Transport Layer), data managed by TCP is packaged into TCP Segments. 
-A TCP segment consists of a Header followed by Data Payload. 
-The TCP header varies between 20 bytes (minimum with no options) up to 60 bytes (maximum with options).
-
-Diagram of TCP Header Structure:
- 0                   15 16                  31
-┌──────────────────────┬──────────────────────┐
-│  Source Port         │  Destination Port    │  (32 bits / 4 bytes)
-├──────────────────────┴──────────────────────┤
-│               Sequence Number               │  (32 bits / 4 bytes)
-├─────────────────────────────────────────────┤
-│            Acknowledgment Number            │  (32 bits / 4 bytes)
-├──────┬───────┬──────┬───────────────────────┤
-│ Data │Reserved│Control│     Window Size       │  (32 bits / 4 bytes)
-│Offset│ (3b)  │ Flags│                       │
-├──────┴───────┴──────┼───────────────────────┤
-│       Checksum       │    Urgent Pointer     │  (32 bits / 4 bytes)
-├──────────────────────┴──────────────────────┤
-│            Options (0 to 40 bytes)          │  (Optional)
-└─────────────────────────────────────────────┘
+1. OVERVIEW OF THE TCP SEGMENT HEADER (20 TO 60 BYTES)
+------------------------------------------------------
+Unlike the fixed 8-byte UDP header, the TCP header is complex, feature-rich,
+and VARIABLE in length:
+- Minimum Length: 20 Bytes (when no optional TCP parameters are included).
+- Maximum Length: 60 Bytes (20 bytes mandatory header + up to 40 bytes options).
+- The data payload of the application (HTTP, TLS, SSH) is appended immediately
+  following the header.
 
 
-2. DETAILED BREAKDOWN OF 20-BYTE HEADER FIELDS
------------------------------------------------
-1. Source Port (16 bits / 2 bytes):
-   - Port number of the sending application/process.
-2. Destination Port (16 bits / 2 bytes):
-   - Port number of the receiving application/process.
-3. Sequence Number (32 bits / 4 bytes):
-   - Byte sequence number of the first data byte in this segment.
-4. Acknowledgment Number (32 bits / 4 bytes):
-   - Next byte number expected from the other side (valid if ACK flag = 1).
-5. Data Offset / Header Length (4 bits):
-   - Specifies header size in 32-bit words (4-byte units). Range: 5 to 15 (20 to 60 bytes).
-6. Reserved (3 bits):
-   - Reserved for future use (set to zero).
-7. Control Flags (6 to 9 bits):
-   - Used to manage connection lifecycle, flow control, and transmission behavior.
-8. Window Size (16 bits / 2 bytes):
-   - Receiver buffer size advertised for flow control.
-9. Checksum (16 bits / 2 bytes):
-   - Used for error detection across TCP header, payload, and IP pseudo-header.
-10. Urgent Pointer (16 bits / 2 bytes):
-    - Points to urgent data offset (valid only if URG flag = 1).
+2. COMPLETE BIT-LEVEL ARCHITECTURE DIAGRAM
+------------------------------------------
+The standard 32-bit wide layout of a TCP header:
+
+   0                   1                   2                   3
+   0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |          Source Port          |       Destination Port        |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |                        Sequence Number                        |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |                    Acknowledgment Number                      |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |  Data |           |U|A|P|R|S|F|                               |
+  | Offset| Reserved  |R|C|S|S|Y|I|            Window             |
+  | (4b)  |  (3b/4b)  |G|K|H|T|N|N|                               |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |           Checksum            |        Urgent Pointer         |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |                    Options (0 to 40 Bytes)                    |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+  |                    Data Payload (Application Data)            |
+  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
 
-3. TCP CONTROL FLAGS DEEP DIVE (6 CORE FLAGS)
----------------------------------------------
-- URG (Urgent): Priority data needs immediate processing.
-- ACK (Acknowledgment): Confirms receipt of packets; Ack Number field is valid.
-- PSH (Push): Requests receiver to bypass buffer and immediately pass data to application.
-- RST (Reset): Immediately aborts and resets an unstable or invalid connection.
-- SYN (Synchronize): Initiates connection and synchronizes initial sequence numbers.
-- FIN (Finish): Initiates connection termination gracefully.
+3. PORT NUMBERS, SEQUENCE NUMBERS & ACKNOWLEDGMENT NUMBERS
+----------------------------------------------------------
+1. Source Port (16 bits): Port of the sending host process (0 to 65535).
+2. Destination Port (16 bits): Port of the receiving host process.
+3. Sequence Number (32 bits):
+   - If SYN = 1: Contains the Initial Sequence Number (ISN).
+   - If SYN = 0: Contains the byte sequence number of the first payload byte.
+4. Acknowledgment Number (32 bits):
+   - Valid only when the `ACK` flag is set.
+   - Specifies the next expected byte number from the peer.
 
 
-4. ADVANCED FLAGS (ECE, CWR, NS)
---------------------------------
-- ECE (ECN-Echo): Indicates network congestion notification from router.
-- CWR (Congestion Window Reduced): Sent by sender to confirm congestion window reduction after ECE.
-- NS (Nonce Sum): Used for ECN nonce protection against accidental or malicious flag tampering.
+4. DATA OFFSET (HEADER LENGTH) AND RESERVED BITS
+------------------------------------------------
+1. Data Offset (4 bits):
+   - Tells the receiver where the TCP header ends and where application data begins.
+   - Measured in 32-bit WORDS (4-byte blocks)!
+   - Minimum value: `5` (5 * 4 bytes = 20 bytes minimum header).
+   - Maximum value: `15` (15 * 4 bytes = 60 bytes maximum header).
+   - Example: A Data Offset value of binary `0101` (decimal 5) means header is 20 bytes.
+     A value of binary `1000` (decimal 8) means 32 bytes (20 bytes + 12 bytes options).
+
+2. Reserved (3 bits or 4 bits):
+   - Reserved for future standardized use; set to 0.
 
 
-5. TCP OPTIONS FIELD & SCALE FACTOR
+5. THE NINE TCP CONTROL FLAGS EXPLAINED IN DETAIL
+-------------------------------------------------
+The 9 single-bit flags control connection lifecycle, flow, and congestion:
+
+1. SYN (Synchronize - 1 bit):
+   - Initiates a connection and synchronizes sequence numbers.
+2. ACK (Acknowledgment - 1 bit):
+   - Indicates that the Acknowledgment Number field contains valid data. Set on
+     nearly all packets after the initial SYN.
+3. FIN (Finish - 1 bit):
+   - Sender has finished transmitting data; initiates graceful 4-way teardown.
+4. RST (Reset - 1 bit):
+   - Aborts connection immediately; rejects invalid connection attempts.
+5. PSH (Push - 1 bit):
+   - Informs receiving OS kernel: "Do not wait for buffer to fill up; flush all
+     accumulated bytes directly to the application right now!"
+6. URG (Urgent - 1 bit):
+   - Indicates that the `Urgent Pointer` field is valid (out-of-band data).
+7. ECE (ECN-Echo - 1 bit):
+   - Explicit Congestion Notification: Receiver echoes back that a network
+     router signaled congestion (RFC 3168).
+8. CWR (Congestion Window Reduced - 1 bit):
+   - Sender confirms it reduced its congestion window in response to ECE.
+9. NS (Nonce Sum - 1 bit):
+   - Experimental ECN non-repudiation concealment protection (RFC 3540).
+
+
+6. WINDOW SIZE FIELD (16 BITS) & FLOW CONTROL
+----------------------------------------------
+- Length: 16 bits (0 to 65,535 bytes).
+- Advertised by the RECEIVER in every segment.
+- Tells the sender: "I currently have room in my kernel socket buffer for
+  X more bytes. Do not send more than this without receiving a new ACK!"
+- Sliding Window mechanism ensures fast senders never crash slow receivers.
+
+
+7. CHECKSUM & URGENT POINTER FIELDS
 -----------------------------------
-Options can expand header by up to 40 bytes. Common options:
-- MSS (Maximum Segment Size): Advertises max TCP payload size (e.g., 1460 bytes).
-- Window Scaling: Multiplies 16-bit Window Size field to support large bandwidth-delay networks.
-- SACK (Selective Acknowledgment): Allows receiver to acknowledge out-of-order blocks specifically.
-- Timestamps: Calculates Round Trip Time (RTT) and protects against sequence number wrapping (PAWS).
+1. Checksum (16 bits):
+   - Mandatory in TCP!
+   - Covers pseudo-header (IP addresses), TCP header, and data payload.
+2. Urgent Pointer (16 bits):
+   - Valid only if `URG = 1`.
+   - Points to the byte offset from the sequence number where urgent data ends.
 
 
-6. SUMMARY & KEY TAKEAWAYS
---------------------------
-- TCP header is minimum 20 bytes and maximum 60 bytes.
-- Data Offset field defines header size in 4-byte increments.
-- Control flags dictate connection state and flow behavior.
-- Options like MSS, SACK, and Window Scale optimize TCP performance on modern high-speed networks.
+8. TCP OPTIONS & PADDING
+-------------------------
+Up to 40 bytes of optional parameters added during connection setup:
+1. Maximum Segment Size (MSS - Kind 2, Length 4):
+   - Example: `02 04 05 b4` (MSS = 1460 bytes).
+2. Window Scale (Kind 3, Length 3):
+   - Multiplies the 16-bit Window field by 2^Scale (supports up to 1GB window).
+3. SACK Permitted (Kind 4, Length 2):
+   - Negotiates support for Selective Acknowledgments.
+4. Timestamps (Kind 8, Length 10):
+   - RTT calculation and PAWS (Protect Against Wrapped Sequence numbers).
+5. Padding:
+   - Zeros added to ensure total header length is an exact multiple of 4 bytes.
 
-  END OF LECTURE 21
+
+9. PSH (PUSH) VS URG (URGENT): WHAT DO THEY ACTUALLY DO?
+--------------------------------------------------------
+- PSH (Push Flag):
+  * Normal TCP operation accumulates bytes until MSS (1460 bytes) is reached to
+    maximize network efficiency.
+  * In interactive applications (like SSH, Telnet, or online chat), you want each
+    keystroke sent and delivered immediately without waiting for buffer timeout.
+  * Setting `PSH` forces immediate transmission and immediate application delivery.
+
+- URG (Urgent Flag):
+  * Used for "out-of-band" interruption signals (e.g. typing `Ctrl+C` in a terminal
+    to kill a remote runaway script while a flood of output is coming toward you).
+  * Largely deprecated in modern software due to inconsistent OS implementations.
+
+
+10. STEP-BY-STEP PACKET INSPECTION IN WIRESHARK
+-----------------------------------------------
+Expand `Transmission Control Protocol` in Wireshark:
+1. Check `Header Length: 32 bytes (8)` -> 8 * 4 = 32 bytes (20 header + 12 options).
+2. Open `Flags: 0x018 (PSH, ACK)`:
+   - `.... ...1 .... = Acknowledgment: Set`
+   - `.... ...0 .... = Push: Set`
+   - `.... .... .0.. = Reset: Not set`
+   - `.... .... ..0. = Syn: Not set`
+   - `.... .... ...0 = Fin: Not set`
+3. Check `Calculated window size`: Shows window scaled by negotiated multiplier.

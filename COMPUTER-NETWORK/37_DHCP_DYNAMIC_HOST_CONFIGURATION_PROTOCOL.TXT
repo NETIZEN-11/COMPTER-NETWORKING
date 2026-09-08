@@ -1,0 +1,309 @@
+  LECTURE 37: DHCP - DYNAMIC HOST CONFIGURATION PROTOCOL
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/M5ecS9oPRtk
+
+TABLE OF CONTENTS
+-----------------
+1. What is DHCP?
+2. The Problem Before DHCP (Manual IP Configuration)
+3. What DHCP Provides
+4. DHCP DORA Process (Discover, Offer, Request, Acknowledge)
+5. DHCP Message Format
+6. DHCP Lease and Lease Renewal
+7. DHCP Server Configuration
+8. DHCP Relay Agents
+9. DHCPv6 (For IPv6 Networks)
+10. DHCP Security Issues
+
+
+1. WHAT IS DHCP?
+-----------------
+DHCP = Dynamic Host Configuration Protocol
+
+DHCP is a network protocol that AUTOMATICALLY assigns IP addresses
+and other network configuration parameters to devices (clients)
+on a network.
+
+Key facts:
+   - Port 67 (UDP) → DHCP Server listens.
+   - Port 68 (UDP) → DHCP Client listens.
+   - Uses UDP (not TCP) — broadcast-based discovery.
+   - Operates at Application layer (Layer 7).
+   - Defined in RFC 2131.
+   - Successor to BOOTP (Bootstrap Protocol).
+
+Real-life analogy:
+   - Without DHCP: Every employee at a company must manually
+     configure their computer's IP address, subnet mask, and gateway.
+   - With DHCP: A new employee plugs in their laptop, and it
+     automatically gets all network settings in seconds.
+
+
+2. THE PROBLEM BEFORE DHCP
+----------------------------
+Before DHCP, administrators had to MANUALLY configure every device:
+
+Manual Configuration required:
+   - IP Address (must be unique! No two devices can share one)
+   - Subnet Mask
+   - Default Gateway
+   - DNS Server address(es)
+
+Problems:
+   a) IP Address Conflicts: Two admins assign same IP → network error.
+   b) Time-consuming: Configuring thousands of devices takes days.
+   c) Errors: Typos in IP addresses cause connectivity issues.
+   d) Changes are painful: Changing subnet requires updating ALL devices.
+   e) Waste: IP addresses assigned permanently even to unused devices.
+
+DHCP solved ALL of this by centralizing and automating IP management.
+
+
+3. WHAT DHCP PROVIDES
+-----------------------
+A DHCP server automatically provides clients with:
+
+a) IP Address:
+   - A unique IP address from the server's pool of available addresses.
+   - Example: 192.168.1.50 assigned from pool 192.168.1.1-254.
+
+b) Subnet Mask:
+   - Defines the network boundary.
+   - Example: 255.255.255.0
+
+c) Default Gateway:
+   - IP of the router for accessing other networks/internet.
+   - Example: 192.168.1.1
+
+d) DNS Server Addresses:
+   - IP of DNS servers to resolve domain names.
+   - Example: 8.8.8.8 (Google DNS), 1.1.1.1 (Cloudflare DNS)
+
+e) DHCP Lease Time:
+   - How long the client can use the assigned IP address.
+   - After lease expires, client must renew or get a new IP.
+
+f) Other Optional Parameters:
+   - Domain name, NTP server, WINS server, etc.
+
+
+4. DHCP DORA PROCESS
+-----------------------
+DHCP uses a 4-step process to assign an IP address.
+DORA = Discover, Offer, Request, Acknowledge
+
+Step 1: DISCOVER (Client → Broadcast)
+   - New device joins network. Has NO IP address yet.
+   - Client sends a broadcast: "Is there a DHCP server out there?"
+   - Source IP: 0.0.0.0 (client has no IP yet)
+   - Destination IP: 255.255.255.255 (broadcast to all)
+   - Source MAC: Client's own MAC address
+   - Transaction ID: Random number to track this exchange
+
+Step 2: OFFER (Server → Broadcast)
+   - DHCP server receives Discover.
+   - Server selects an available IP from its pool.
+   - Server sends: "I can offer you IP 192.168.1.50 for 24 hours!"
+   - Destination: 255.255.255.255 (broadcast, client still has no IP)
+   - Contains: Offered IP, subnet mask, gateway, DNS, lease time.
+
+Step 3: REQUEST (Client → Broadcast)
+   - Client receives the Offer (may receive multiple if multiple servers).
+   - Client selects one offer (usually the first received).
+   - Client broadcasts: "I accept the offer from Server X for 192.168.1.50!"
+   - WHY BROADCAST? To inform OTHER servers their offers were declined.
+   - Other servers see this and return their offered IPs to their pools.
+
+Step 4: ACKNOWLEDGE (Server → Broadcast/Unicast)
+   - DHCP server confirms the assignment.
+   - Server sends: "Confirmed! 192.168.1.50 is yours for 24 hours."
+   - Client now has a valid IP address and configuration.
+   - Client configures its network interface with the received settings.
+
+Memory tip: DORA = Discover, Offer, Request, Acknowledge
+
+   CLIENT                                          SERVER
+     |                                               |
+     |------ DHCPDISCOVER (broadcast) ------------->|
+     |                                               |
+     |<----- DHCPOFFER (broadcast) ------------------|
+     |                                               |
+     |------ DHCPREQUEST (broadcast) -------------->|
+     |                                               |
+     |<----- DHCPACK (broadcast/unicast) ------------|
+     |                                               |
+   [Client configures IP and starts using network]
+
+
+5. DHCP MESSAGE FORMAT
+------------------------
+DHCP messages have the following key fields:
+
+   ┌──────────────────┬─────────────────────────────────────────┐
+   │ Field            │ Description                             │
+   ├──────────────────┼─────────────────────────────────────────┤
+   │ op               │ Message type: 1=REQUEST, 2=REPLY        │
+   │ htype            │ Hardware type (1 = Ethernet)            │
+   │ hlen             │ Hardware address length (6 for MAC)     │
+   │ xid              │ Transaction ID (matches request/reply)  │
+   │ secs             │ Seconds since client started process    │
+   │ flags            │ Broadcast flag                          │
+   │ ciaddr           │ Client IP address (if renewing)         │
+   │ yiaddr           │ "Your" IP address (assigned to client)  │
+   │ siaddr           │ Server IP address                       │
+   │ giaddr           │ Gateway/Relay agent IP address          │
+   │ chaddr           │ Client hardware address (MAC address)   │
+   │ sname            │ Server hostname                         │
+   │ file             │ Boot filename                           │
+   │ options          │ DHCP options (message type, parameters) │
+   └──────────────────┴─────────────────────────────────────────┘
+
+DHCP Options (the options field carries the actual parameters):
+   - Option 53: DHCP Message Type (Discover=1, Offer=2, Request=3, Ack=5)
+   - Option 1:  Subnet Mask
+   - Option 3:  Default Gateway (Router)
+   - Option 6:  DNS Server(s)
+   - Option 51: IP Address Lease Time
+   - Option 58: Renewal (T1) Time
+   - Option 59: Rebinding (T2) Time
+   - Option 66: TFTP server name (for PXE boot)
+
+
+6. DHCP LEASE AND LEASE RENEWAL
+----------------------------------
+An IP address is assigned for a LIMITED TIME called the LEASE TIME.
+
+Typical lease times:
+   - Home router: 24 hours
+   - Corporate network: 8 hours
+   - Hotel/Public Wi-Fi: 1-2 hours (devices change frequently)
+   - Server: Can be very long (days) or DHCP Reservation (permanent)
+
+Lease Renewal Process:
+   - At 50% of lease time (T1): Client sends DHCPREQUEST directly
+     to server (unicast): "Can I keep my IP address?"
+   - If server responds with DHCPACK: Lease renewed for full duration.
+
+   - At 87.5% of lease time (T2): If T1 renewal failed, client
+     BROADCASTS DHCPREQUEST (tries any DHCP server).
+
+   - At 100% (lease expires): If no renewal succeeded, client
+     MUST stop using the IP. Goes back to DORA process.
+
+DHCP Reservation (Static DHCP / DHCP Binding):
+   - Assign a SPECIFIC IP ALWAYS to a device with a known MAC address.
+   - Device gets same IP every time (like static IP, but managed by DHCP).
+   - Example: Server, printer — needs predictable IP, but managed centrally.
+   - Configuration: "MAC AA:BB:CC:DD:EE:FF always gets 192.168.1.100"
+
+
+7. DHCP SERVER CONFIGURATION
+-------------------------------
+DHCP server needs to be configured with:
+
+a) Address Pool (Scope):
+   - Range of IPs to assign: 192.168.1.100 - 192.168.1.200
+   - Subnet mask, gateway, DNS for this scope.
+
+b) Exclusions:
+   - IPs NOT to assign (reserved for static devices, servers).
+   - Example: Exclude 192.168.1.1-99 (routers, servers use static IPs).
+
+c) Lease Duration:
+   - How long each IP is leased.
+
+d) Reservations:
+   - MAC → IP mappings for devices that need fixed IPs.
+
+Where is DHCP server?
+   - Home: Built into your router.
+   - Enterprise: Dedicated Windows Server (DHCP Role), ISC DHCP,
+     Kea DHCP, Infoblox.
+   - Cloud: AWS VPC DHCP, Azure DHCP.
+
+
+8. DHCP RELAY AGENTS
+----------------------
+Problem: DHCP uses BROADCASTS. Broadcasts don't cross routers.
+   - Each network segment would need its own DHCP server!
+
+Solution: DHCP RELAY AGENT
+
+How it works:
+   - A relay agent (usually a router/Layer 3 switch) receives the
+     DHCP broadcast from a client.
+   - Converts it to a UNICAST and forwards to a centralized DHCP
+     server (possibly on another network).
+   - Server replies to relay agent (unicast).
+   - Relay agent forwards reply to client.
+
+Result: One DHCP server can serve MULTIPLE network segments.
+
+Router command (example):
+   ip helper-address 10.0.0.1   (forward DHCP broadcasts to 10.0.0.1)
+
+The giaddr field in the DHCP message indicates which subnet the
+client is on (set by relay agent), so server knows which scope to use.
+
+
+9. DHCPv6 (FOR IPv6 NETWORKS)
+--------------------------------
+IPv6 has additional options for address configuration:
+
+a) SLAAC (Stateless Address Autoconfiguration):
+   - Device generates its own IPv6 address using:
+     Network prefix (from Router Advertisement) + Interface Identifier
+     (from MAC address, using EUI-64).
+   - No DHCP server needed for address.
+   - But can't provide DNS, domain, etc.
+
+b) DHCPv6 (Stateful):
+   - Like DHCP for IPv4 — server assigns addresses and all parameters.
+   - Uses UDP Port 546 (client) and Port 547 (server).
+   - Does NOT use broadcast — uses multicast (FF02::1:2).
+
+c) DHCPv6 (Stateless):
+   - SLAAC handles address assignment.
+   - DHCPv6 provides ONLY other parameters (DNS, domain name).
+   - Best of both worlds.
+
+Key Difference from DHCPv4:
+   - No DISCOVER step — uses Router Advertisement (RA) to find server.
+   - Uses SOLICIT → ADVERTISE → REQUEST → REPLY (not DORA).
+
+
+10. DHCP SECURITY ISSUES
+--------------------------
+DHCP has no built-in authentication — this creates vulnerabilities:
+
+a) DHCP Starvation Attack:
+   - Attacker sends thousands of DHCP requests with fake MAC addresses.
+   - Exhausts the DHCP server's IP address pool.
+   - Legitimate devices can no longer get IP addresses (DoS attack).
+   - Prevention: Port security on switches (limit MACs per port).
+
+b) Rogue DHCP Server Attack:
+   - Attacker sets up a fake DHCP server on the network.
+   - Fake server responds faster than real server.
+   - Clients get attacker's settings: wrong gateway → traffic
+     goes through attacker (Man-in-the-Middle attack).
+   - Prevention: DHCP Snooping (switches only trust certain ports
+     for DHCP replies).
+
+c) DHCP Snooping (Solution):
+   - Switch feature.
+   - Marks switch ports as "trusted" (DHCP server port) or
+     "untrusted" (client ports).
+   - DHCP replies received on untrusted ports are DROPPED.
+   - Prevents rogue DHCP servers.
+
+Summary:
+   - DHCP automatically assigns IP addresses to devices.
+   - Uses DORA: Discover, Offer, Request, Acknowledge.
+   - Operates on UDP Ports 67 (server) and 68 (client).
+   - Lease time: IP is temporary; must be renewed.
+   - DHCP Reservation: Always assign same IP to same MAC.
+   - Relay agents allow one server to serve multiple subnets.
+   - DHCP Snooping protects against rogue DHCP servers.
+
+  END OF LECTURE 37

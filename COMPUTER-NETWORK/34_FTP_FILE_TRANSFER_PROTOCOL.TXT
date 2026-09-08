@@ -1,0 +1,327 @@
+  LECTURE 34: FTP - FILE TRANSFER PROTOCOL
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/yqVkmfAO1Dw
+
+TABLE OF CONTENTS
+-----------------
+1. What is FTP?
+2. FTP Architecture (Client-Server)
+3. FTP Connection Modes: Active vs Passive
+4. FTP Commands
+5. FTP Response Codes
+6. FTP vs SFTP vs FTPS
+7. Anonymou FTP
+8. Common FTP Use Cases
+9. FTP Security Problems
+10. Modern Alternatives to FTP
+
+
+1. WHAT IS FTP?
+----------------
+FTP = File Transfer Protocol
+
+FTP is one of the OLDEST internet protocols (defined in 1971, current
+standard RFC 959 from 1985). It is used to TRANSFER FILES between
+a client and a server over a network.
+
+Key facts:
+   - Application layer protocol (Layer 7 of OSI).
+   - Built on top of TCP (reliable file transfer).
+   - Uses PORT 21 for CONTROL (commands).
+   - Uses PORT 20 for DATA TRANSFER (in active mode).
+   - Supports upload, download, delete, rename files on server.
+
+Real-life analogy:
+   FTP is like a file cabinet at work that you access remotely.
+   You can put files in, take files out, and organize folders.
+
+
+2. FTP ARCHITECTURE (CLIENT-SERVER)
+--------------------------------------
+FTP uses a CLIENT-SERVER model with TWO separate connections:
+
+a) Control Connection:
+   - Port 21 (server listens).
+   - Persistent connection (stays open throughout the session).
+   - Used for sending FTP COMMANDS and RESPONSES.
+   - Text-based (commands like USER, PASS, LIST, RETR, STOR).
+
+b) Data Connection:
+   - Port 20 (in active mode) or ephemeral port (in passive mode).
+   - Opens when a file transfer or directory listing is needed.
+   - Closes after the transfer is complete.
+   - Can re-open for each transfer.
+
+This TWO-CHANNEL design is what makes FTP unique compared to most
+other protocols that use a single connection.
+
+FTP Session Flow:
+   1. Client connects to server on Port 21 (control).
+   2. Client authenticates (USERNAME + PASSWORD).
+   3. Client sends commands (change directory, list, upload, download).
+   4. For each file transfer: data connection opens, transfer happens,
+      data connection closes.
+   5. Control connection closes (QUIT command).
+
+
+3. FTP CONNECTION MODES: ACTIVE VS PASSIVE
+--------------------------------------------
+The BIG challenge: How is the data connection established?
+
+a) ACTIVE MODE (Traditional FTP):
+   - Client connects to server Port 21 (control).
+   - Client opens a LOCAL port and tells server: "Connect to me at
+     [my IP] port [X]."
+   - SERVER initiates the data connection: Server Port 20 →
+     Client Port X.
+
+   Problem with Active Mode:
+   - Client is behind a FIREWALL or NAT.
+   - Firewall blocks INCOMING connections from the server.
+   - Server tries to connect to client but is blocked!
+   - Active mode often doesn't work in modern networks.
+
+   ┌─────────────┐ Port 21 (control) ┌──────────────┐
+   │   CLIENT    │ ────────────────→ │    SERVER    │
+   │             │                   │              │
+   │  Port X     │ ←──────────────── │  Port 20     │
+   │  (data port)│ (server connects  │  (data port) │
+   └─────────────┘  back to client)  └──────────────┘
+
+b) PASSIVE MODE (PASV):
+   - Client connects to server Port 21 (control).
+   - Client sends PASV command.
+   - Server opens a random high-numbered port and tells client:
+     "Connect to me at [my IP] port [Y] for data."
+   - CLIENT initiates the data connection: Client → Server Port Y.
+
+   Why Passive Mode is preferred:
+   - CLIENT initiates BOTH connections (outbound).
+   - Firewalls typically allow outbound connections.
+   - Works with NAT and firewalls on client side.
+   - Almost all modern FTP clients use PASSIVE mode by default.
+
+   ┌─────────────┐ Port 21 (control) ┌──────────────┐
+   │   CLIENT    │ ────────────────→ │    SERVER    │
+   │             │                   │              │
+   │  Port Y+1   │ ────────────────→ │  Port Y      │
+   │  (ephemeral)│ (client connects  │  (random high│
+   └─────────────┘  to server data)  └──────────────┘
+
+
+4. FTP COMMANDS
+-----------------
+FTP uses simple text commands. Key commands:
+
+Authentication:
+   USER [username]  → Provide username
+   PASS [password]  → Provide password
+
+Navigation:
+   PWD              → Print working directory (current location)
+   CWD [dir]        → Change working directory
+   CDUP             → Change to parent directory
+
+Listing:
+   LIST             → List files in current directory (with details)
+   NLST             → List filenames only (no details)
+
+File Transfer:
+   RETR [file]      → Download (retrieve) a file from server
+   STOR [file]      → Upload (store) a file to server
+   APPE [file]      → Append data to an existing file
+   REST [offset]    → Resume a transfer from an offset (restart)
+
+File Management:
+   DELE [file]      → Delete a file on the server
+   RNFR [old]       → Rename from (specify old filename)
+   RNTO [new]       → Rename to (specify new filename)
+   MKD [dir]        → Make a new directory
+   RMD [dir]        → Remove a directory
+
+Data Connection:
+   PORT             → Active mode: tell server client's IP/port
+   PASV             → Passive mode: ask server for its data port
+   TYPE A           → Transfer in ASCII mode (text files)
+   TYPE I           → Transfer in binary (image) mode (all files)
+
+Connection:
+   NOOP             → No operation (keep-alive)
+   QUIT             → End the FTP session
+
+
+5. FTP RESPONSE CODES
+-----------------------
+FTP response codes are 3-digit numbers:
+
+   1xx = Positive Preliminary reply (action started, expect more)
+   2xx = Positive Completion reply (action completed successfully)
+   3xx = Positive Intermediate reply (more info needed)
+   4xx = Transient Negative reply (error, but may work if retried)
+   5xx = Permanent Negative reply (error, won't work if retried)
+
+Common Codes:
+   ┌──────┬─────────────────────────────────────────────────────┐
+   │ Code │ Meaning                                             │
+   ├──────┼─────────────────────────────────────────────────────┤
+   │ 200  │ Command OK                                          │
+   │ 220  │ Service ready (welcome message on connect)          │
+   │ 221  │ Service closing control connection (goodbye)        │
+   │ 230  │ User logged in, proceed                             │
+   │ 226  │ Closing data connection, transfer complete          │
+   │ 227  │ Entering Passive Mode (h,h,h,h,p,p)                │
+   │ 331  │ Username OK, need password                          │
+   │ 425  │ Can't open data connection                          │
+   │ 530  │ Not logged in                                       │
+   │ 550  │ File not found / No access                          │
+   └──────┴─────────────────────────────────────────────────────┘
+
+
+6. FTP VS SFTP VS FTPS
+------------------------
+These are DIFFERENT protocols despite similar names:
+
+a) FTP (File Transfer Protocol):
+   - Port 21 (control), Port 20 (data, active mode)
+   - NO encryption — username, password, and files sent in plain text!
+   - Oldest, least secure.
+   - Still used in some legacy systems.
+
+b) FTPS (FTP Secure / FTP over SSL):
+   - FTP + TLS/SSL encryption (like HTTPS is HTTP + SSL)
+   - Two modes:
+     - Explicit FTPS (FTPES): Starts on Port 21, upgrades with
+       AUTH TLS command.
+     - Implicit FTPS: Starts encrypted immediately on Port 990.
+   - Still uses FTP protocol, just encrypted.
+   - Complex firewall configuration due to dual connections.
+
+c) SFTP (SSH File Transfer Protocol):
+   - NOT the same as "FTP over SSH" — it is a COMPLETELY DIFFERENT
+     protocol, just built on SSH.
+   - Port 22 (SSH port).
+   - Everything encrypted (SSH handles encryption).
+   - Uses a SINGLE connection (not dual-channel like FTP).
+   - Much easier to configure through firewalls.
+   - Modern, secure, widely supported.
+   - Commands similar to FTP but different protocol internally.
+
+   ┌──────────┬────────────┬──────────┬──────────────────────┐
+   │ Protocol │ Port       │ Encrypted│ Notes                │
+   ├──────────┼────────────┼──────────┼──────────────────────┤
+   │ FTP      │ 21 / 20    │ NO       │ Legacy, insecure     │
+   │ FTPS     │ 21 / 990   │ YES      │ FTP + TLS/SSL        │
+   │ SFTP     │ 22         │ YES      │ SSH-based, preferred │
+   └──────────┴────────────┴──────────┴──────────────────────┘
+
+Recommendation: Use SFTP for all modern file transfers.
+
+
+7. ANONYMOUS FTP
+------------------
+Anonymous FTP allows users to connect WITHOUT a username/password.
+
+How it works:
+   - Username: "anonymous" (or "ftp")
+   - Password: Any email address (or blank) — just convention,
+     not really verified.
+
+Use cases:
+   - Public software distribution (Linux distros, open-source).
+   - Public archives where anyone can download files.
+   - Example: ftp://ftp.gnu.org (GNU software repository)
+
+Security:
+   - Anonymous users typically have READ-ONLY access.
+   - Cannot upload or modify files (usually).
+   - Server logs all anonymous access.
+
+
+8. COMMON FTP USE CASES
+-------------------------
+a) Web Hosting Management:
+   - Uploading website files to a web server.
+   - Managing HTML, CSS, PHP files on a shared hosting account.
+   - Many hosting providers offer FTP/SFTP access.
+
+b) Software Distribution:
+   - Large software companies and open-source projects use FTP
+     servers to distribute software packages.
+   - Example: Linux distributions (kernel source, ISO files).
+
+c) Backup and Archive:
+   - Transferring backup files from a server to storage.
+   - Archiving large datasets to remote storage.
+
+d) Enterprise File Sharing:
+   - Sharing large files between departments or with vendors.
+   - Corporate FTP servers for inter-company file exchange.
+
+e) IoT and Automation:
+   - Automated systems uploading logs or data files.
+   - Industrial control systems transferring reports.
+
+
+9. FTP SECURITY PROBLEMS
+--------------------------
+FTP has serious security vulnerabilities:
+
+a) Cleartext Credentials:
+   - Username and password transmitted in PLAIN TEXT.
+   - Anyone on the network can capture them with a packet sniffer.
+
+b) Cleartext Data:
+   - All files transferred in plain text.
+   - Confidential data can be read by any network eavesdropper.
+
+c) Port Scanning Vulnerability (Active Mode):
+   - In active mode, the server connects BACK to the client.
+   - A malicious FTP server could be used to port-scan other
+     systems (FTP Bounce Attack).
+
+d) No Integrity Verification:
+   - FTP doesn't verify the integrity of transferred files.
+   - A man-in-the-middle could modify files during transfer.
+
+e) Firewall/NAT Issues:
+   - Dual-channel design makes FTP difficult with firewalls.
+   - Active mode often doesn't work with NAT/firewalls.
+
+These issues make plain FTP unsuitable for ANY secure environment.
+
+
+10. MODERN ALTERNATIVES TO FTP
+---------------------------------
+a) SFTP (SSH File Transfer Protocol):
+   - Best replacement for FTP in most scenarios.
+   - Encrypted, single connection, easy firewall configuration.
+   - Available on virtually all servers (built into SSH).
+
+b) SCP (Secure Copy):
+   - Uses SSH for encrypted file transfer.
+   - Simpler than SFTP (command-line oriented).
+   - Good for scripted one-time file copies.
+
+c) HTTPS:
+   - File uploads via web forms or REST APIs.
+   - Modern web hosting APIs use HTTPS for file management.
+
+d) Cloud Storage (S3, Google Drive, Azure Blob):
+   - Amazon S3, Google Cloud Storage for large file storage.
+   - REST APIs for programmatic access.
+   - CDN integration for fast global distribution.
+
+e) rsync:
+   - Efficient file synchronization over SSH.
+   - Only transfers CHANGED portions of files.
+   - Excellent for backups and mirroring.
+
+Summary:
+   - FTP = oldest file transfer protocol, uses two channels.
+   - Active mode = server connects back to client (firewall issues).
+   - Passive mode = client connects to server (preferred).
+   - FTP sends everything in PLAIN TEXT (insecure).
+   - SFTP (over SSH, Port 22) is the modern secure alternative.
+   - Use SFTP or FTPS for any sensitive file transfers.
+
+  END OF LECTURE 34

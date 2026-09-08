@@ -1,96 +1,164 @@
-  LECTURE 25: INSPECT TCP TRAFFIC WITH WIRESHARK (PRACTICAL DEMONSTRATION)
+  LECTURE 25: INSPECT TCP WITH WIRESHARK (HANDSHAKE, FLAGS & PERFORMANCE)
   Series: Chai aur Computer Network
   Video: https://youtu.be/EbdEqHTYZFA
 
 TABLE OF CONTENTS
 -----------------
-1. Introduction to Wireshark & Packet Capture
-2. Setting Up Wireshark Filters for TCP
-3. Analyzing TCP 3-Way Handshake in Wireshark
-4. Inspecting TCP Header Fields in Live Capture
-5. Analyzing 4-Way Termination Handshake
-6. Tracking TCP Sequence and Acknowledgment Numbers
-7. Wireshark Graphing Tools (RTT, Throughput, Window Scaling)
-8. Summary & Practical Tips
+1. Setting Up Wireshark for Deep TCP Protocol Analysis
+2. Core TCP Display Filter Syntax & Logical Operators
+3. Dissecting the 3-Way Handshake in Packet Details
+4. Inspecting Handshake Options (MSS, Window Scale, SACK)
+5. Tracking In-Flight Segments, Sequence Progression & ACKs
+6. The "Follow TCP Stream" Feature: Reconstructing Payloads
+7. Diagnosing Network Performance: Retransmissions & Lost Segments
+8. Visualizing TCP Graphs: Time-Sequence (Stevens & tcptrace)
+9. Detecting Abnormal Aborts and Resets (`tcp.flags.reset == 1`)
+10. Essential Wireshark TCP Filter Reference Guide
 
 
-1. INTRODUCTION TO WIRESHARK & PACKET CAPTURE
----------------------------------------------
-Wireshark is the industry-standard network protocol analyzer. It allows engineers to inspect 
-live TCP/IP packet exchanges happening on network interface cards (NICs) in real time.
+1. SETTING UP WIRESHARK FOR DEEP TCP PROTOCOL ANALYSIS
+------------------------------------------------------
+To diagnose web latency, dropped connections, or slow database queries,
+engineers rely on Wireshark's built-in TCP analysis engine:
+
+Critical Settings to Configure:
+1. Enable TCP Expert Info:
+   - Navigate to: `Edit -> Preferences -> Protocols -> TCP`.
+   - Check `Analyze TCP sequence numbers` (Enables duplicate ACK and retransmission detection).
+   - Check `Calculate conversation timestamps` (Enables RTT calculation per packet).
+2. Relative Sequence Numbers:
+   - Keep enabled for human-readable numbers (0, 1, 1460, 2920) or disable to inspect
+     raw 32-bit Initial Sequence Numbers.
 
 
-2. SETTING UP WIRESHARK FILTERS FOR TCP
----------------------------------------
-Display Filters:
-- Filter TCP traffic only: `tcp`
-- Filter by specific port (e.g., HTTP/HTTPS): `tcp.port == 80` or `tcp.port == 443`
-- Filter connection between specific IPs: `ip.addr == 192.168.1.100 and ip.addr == 142.250.183.14`
-- Filter specific TCP flags:
-  * Find SYN packets: `tcp.flags.syn == 1 and tcp.flags.ack == 0`
-  * Find RST packets: `tcp.flags.reset == 1`
-  * Find Retransmissions: `tcp.analysis.retransmission`
+2. CORE TCP DISPLAY FILTER SYNTAX & LOGICAL OPERATORS
+-----------------------------------------------------
+Wireshark provides granular filtering down to individual header bits:
+
+- Filter by Port:
+  `tcp.port == 443` or `tcp.srcport == 80`
+- Filter by Control Flags:
+  * Handshake SYNs:       `tcp.flags.syn == 1 && tcp.flags.ack == 0`
+  * Handshake SYN-ACKs:   `tcp.flags.syn == 1 && tcp.flags.ack == 1`
+  * Pure Acknowledgments: `tcp.flags.ack == 1 && tcp.len == 0`
+  * Connection Resets:    `tcp.flags.reset == 1`
+  * Connection Closes:    `tcp.flags.fin == 1`
+- Filter by Stream Index:
+  `tcp.stream eq 0` (Isolates one specific TCP socket connection from start to finish).
 
 
-3. ANALYZING TCP 3-WAY HANDSHAKE IN WIRESHARK
----------------------------------------------
-In Wireshark capture window, filter by `tcp.flags.syn == 1`:
-
-1. Frame 1 (SYN):
-   - Flags: `0x002` (SYN set)
-   - Sequence Number: 0 (Relative) / Raw Sequence Number (e.g., 3482910482)
-   - Options: Maximum Segment Size (1460 bytes), Window Scale (6), SACK Permitted.
-
-2. Frame 2 (SYN-ACK):
-   - Flags: `0x012` (SYN, ACK set)
-   - Sequence Number: 0 (Relative), Acknowledgment Number: 1 (Relative).
-
-3. Frame 3 (ACK):
-   - Flags: `0x010` (ACK set)
-   - Sequence Number: 1 (Relative), Acknowledgment Number: 1 (Relative).
-
-
-4. INSPECTING TCP HEADER FIELDS IN LIVE CAPTURE
------------------------------------------------
-Expanding the `Transmission Control Protocol` tree in Wireshark details:
-- Source Port & Destination Port
-- Sequence Number & Next Sequence Number
-- Acknowledgment Number
-- Header Length (e.g., 32 bytes with options)
-- Calculated Window Size & Window Size Scaling Factor
-- Checksum verification status
-
-
-5. ANALYZING 4-WAY TERMINATION HANDSHAKE
-----------------------------------------
-Filtering by `tcp.flags.fin == 1`:
-- Frame 1: Client -> Server `[FIN, ACK]` (Seq = X, Ack = Y)
-- Frame 2: Server -> Client `[ACK]` (Seq = Y, Ack = X + 1)
-- Frame 3: Server -> Client `[FIN, ACK]` (Seq = Y, Ack = X + 1)
-- Frame 4: Client -> Server `[ACK]` (Seq = X + 1, Ack = Y + 1)
-
-
-6. TRACKING TCP SEQUENCE AND ACKNOWLEDGMENT NUMBERS
+3. DISSECTING THE 3-WAY HANDSHAKE IN PACKET DETAILS
 ---------------------------------------------------
-Wireshark provides two modes:
-1. Relative Sequence Numbers (Default):
-   - Re-indexes sequence numbers starting from 0 for ease of human reading.
-2. Absolute Sequence Numbers:
-   - Displays real 32-bit integer values transmitted inside header fields.
+Capture an HTTP/HTTPS handshake and inspect the three packets:
+
+Packet 1: Client -> Server (SYN)
+- `Flags: 0x002 (SYN)`
+- `Sequence Number: 0 (relative) / [Raw ISN: 0x8f2a1b94]`
+- `Acknowledgment Number: 0`
+- `Window: 64240`
+- `Options: (MSS 1460, SACK Permitted, Window Scale 8)`
+
+Packet 2: Server -> Client (SYN-ACK)
+- `Flags: 0x012 (SYN, ACK)`
+- `Sequence Number: 0 (relative) / [Raw ISN: 0x3d7e5512]`
+- `Acknowledgment Number: 1 (relative)` (Confirms client ISN + 1)
+- `Options: (MSS 1460, SACK Permitted, Window Scale 7)`
+
+Packet 3: Client -> Server (ACK)
+- `Flags: 0x010 (ACK)`
+- `Sequence Number: 1`
+- `Acknowledgment Number: 1` (Confirms server ISN + 1)
+- `[Connection Established]`
 
 
-7. WIRESHARK GRAPHING TOOLS
----------------------------
-- TCP Stream Graphs:
-  * Time-Sequence Graph (Stevens): Visualizes packet progression and throughput.
-  * Round Trip Time (RTT) Graph: Shows latency spikes for unacknowledged segments.
-  * Window Scaling Graph: Displays dynamic changes in receiver window size (`rwnd`).
+4. INSPECTING HANDSHAKE OPTIONS (MSS, WINDOW SCALE, SACK)
+---------------------------------------------------------
+Expand `Options` under the TCP tree in Packet 1 or 2:
+1. Maximum Segment Size:
+   - `TCP Option - Maximum segment size: 1460 bytes`
+   - Informs peer that MTU is 1500 bytes (1500 - 40 = 1460).
+2. Window Scale:
+   - `TCP Option - Window scale: 7 (multiply by 128)`
+   - Any window advertised by this host in future packets will be multiplied
+     by 128! (e.g. Window 500 * 128 = 64,000 bytes).
+3. SACK Permitted:
+   - `TCP Option - SACK permitted`
+   - Both sides agree to report missing packet gaps using SACK blocks.
 
 
-8. SUMMARY & PRACTICAL TIPS
----------------------------
-- Wireshark captures packets directly from Layer 2 up to Layer 7.
-- Display filters eliminate background noise for focused troubleshooting.
-- Relative sequence numbering simplifies packet tracking during lab analysis.
+5. TRACKING IN-FLIGHT SEGMENTS, SEQUENCE PROGRESSION & ACKS
+-----------------------------------------------------------
+Wireshark provides calculated helper fields in square brackets `[...]`:
+- `[Next Sequence Number: 1461]`:
+  Shows what the sequence number of the following segment will be (`Seq 1 + 1460 bytes payload`).
+- `[Bytes in flight: 2920]`:
+  Measures unacknowledged bytes currently on the wire.
+- `[SEQ/ACK analysis]`:
+  Calculates RTT (e.g. `[Round-trip time: 0.018241000 seconds]`).
 
-  END OF LECTURE 25
+
+6. THE "FOLLOW TCP STREAM" FEATURE: RECONSTRUCTING PAYLOADS
+-----------------------------------------------------------
+One of Wireshark's most powerful capabilities:
+1. Right-click ANY TCP packet in the list.
+2. Select: `Follow -> TCP Stream`.
+3. A new window opens containing the ENTIRE reassembled application conversation:
+   - Red Text: Data transmitted from Client to Server (e.g. HTTP GET request).
+   - Blue Text: Data transmitted from Server to Client (e.g. HTTP Response, HTML, JSON).
+4. Wireshark automatically strips away all Ethernet, IP, and TCP headers and
+   presents the plain application data stream exactly as the software received it!
+
+
+7. DIAGNOSING NETWORK PERFORMANCE: RETRANSMISSIONS & LOST SEGMENTS
+------------------------------------------------------------------
+Wireshark automatically flags connection errors in the Info column:
+1. `[TCP Previous segment not captured]`:
+   - A packet with a higher sequence arrived before a missing packet.
+   - Proves packet loss or severe reordering on the intermediate link.
+2. `[TCP Dup ACK <frame>#<count>]`:
+   - Receiver repeats its ACK because it is waiting for the missing segment.
+3. `[TCP Fast Retransmission]`:
+   - Sender received 3 Dup ACKs and retransmitted the missing segment immediately.
+4. `[TCP Retransmission]`:
+   - Sender waited for RTO timer to expire before retransmitting. (Indicates severe lag).
+5. `[TCP ZeroWindow]`:
+   - Receiver buffer is 100% full; sender must pause.
+6. `[TCP Window Full]`:
+   - Sender has exhausted the receiver's advertised window.
+
+
+8. VISUALIZING TCP GRAPHS: TIME-SEQUENCE GRAPHS
+------------------------------------------------
+Wireshark converts raw numbers into visual engineering graphs:
+- Navigate to: `Statistics -> TCP Stream Graphs -> Time-Sequence (tcptrace)`.
+- What the graph reveals:
+  * Upward-sloping line: Steady, healthy data throughput.
+  * Flat plateaus: Connection stalls, waiting for retransmission or zero window.
+  * White line above data: Advertised Receive Window (rwnd).
+  * Red cross marks: Retransmissions.
+
+
+9. DETECTING ABNORMAL ABORTS AND RESETS
+---------------------------------------
+Filter: `tcp.flags.reset == 1`
+- Wireshark highlights RST packets in red with black text by default.
+- Inspect the packet:
+  * Did the reset originate from the client, the server, or an intermediate firewall?
+  * Check the IP TTL: If client's regular packets have TTL 64, but the RST packet
+    has TTL 120, the reset was injected by an intermediate firewall (TCP RST Injection attack)!
+
+
+10. ESSENTIAL WIRESHARK TCP FILTER REFERENCE GUIDE
+--------------------------------------------------
++------------------------------------+------------------------------------------+
+| Filter                             | Purpose                                  |
++------------------------------------+------------------------------------------+
+| `tcp.flags.syn == 1`               | Filter all connection initiation packets |
+| `tcp.flags.reset == 1`             | Filter all connection resets / aborts    |
+| `tcp.analysis.retransmission`      | Filter all packet retransmissions        |
+| `tcp.analysis.fast_retransmission` | Filter Fast Retransmissions              |
+| `tcp.analysis.duplicate_ack`       | Filter Duplicate ACKs                    |
+| `tcp.analysis.zero_window`         | Filter Zero Window notifications         |
+| `tcp.analysis.lost_segment`        | Filter missing sequence gaps             |
+| `tcp.time_delta > 0.5`             | Filter segments taking over 500ms delay  |
++------------------------------------+------------------------------------------+

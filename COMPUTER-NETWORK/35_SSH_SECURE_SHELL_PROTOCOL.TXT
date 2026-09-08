@@ -1,0 +1,338 @@
+  LECTURE 35: SSH - SECURE SHELL PROTOCOL
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/dX0DK0zt6WU
+
+TABLE OF CONTENTS
+-----------------
+1. What is SSH?
+2. The Problem SSH Solved (Telnet and rsh)
+3. How SSH Works (High-Level)
+4. SSH Architecture: Three Sub-Protocols
+5. SSH Authentication Methods
+6. SSH Key Pairs: Public and Private Keys
+7. SSH Key Exchange Process
+8. SSH Tunneling and Port Forwarding
+9. SSH Common Uses
+10. SSH Commands and Config
+
+
+1. WHAT IS SSH?
+----------------
+SSH = Secure Shell (or Secure Socket Shell)
+
+SSH is a CRYPTOGRAPHIC NETWORK PROTOCOL used to:
+   - Securely log into remote computers (remote access).
+   - Execute commands on remote machines.
+   - Transfer files securely (SFTP, SCP).
+   - Create encrypted tunnels for other protocols.
+
+Key facts:
+   - Port: 22 (both TCP and UDP, but primarily TCP).
+   - Designed by Tatu Ylönen in 1995 (Finland).
+   - Current version: SSH-2 (SSH-1 is deprecated and insecure).
+   - Standard: RFC 4251-4256.
+   - EVERYTHING is encrypted — no plain text ever.
+
+Real-life analogy:
+   - Before SSH: Accessing a remote computer was like shouting your
+     commands across a public square — everyone could hear.
+   - With SSH: It's like speaking through an encrypted, private
+     channel — only you and the server understand.
+
+
+2. THE PROBLEM SSH SOLVED
+---------------------------
+Before SSH, these tools were used for remote access:
+
+a) Telnet (Port 23):
+   - Allowed remote login to computers.
+   - PROBLEM: Everything sent in PLAIN TEXT.
+   - Username, password, commands — all visible to eavesdroppers.
+   - Easily captured by packet sniffers.
+
+b) rsh / rlogin / rexec (Berkeley "r" commands):
+   - Remote shell, login, exec commands.
+   - Authentication based on hostname/username — very weak.
+   - No encryption at all.
+   - Trivially hackable.
+
+The Internet in the early 1990s was growing rapidly, and these
+plaintext tools were a massive security risk. In 1994, a famous
+attack on MIT's network captured thousands of passwords from Telnet
+sessions. This prompted Tatu Ylönen to create SSH in 1995.
+
+SSH replaced ALL of these with a single, secure, encrypted protocol.
+   Telnet → SSH
+   rsh    → SSH
+   rlogin → SSH
+   rcp    → SCP (Secure Copy, over SSH)
+   ftp    → SFTP (SSH File Transfer Protocol)
+
+
+3. HOW SSH WORKS (HIGH-LEVEL)
+--------------------------------
+When you connect to a server via SSH:
+
+1. TCP connection established on Port 22.
+2. SSH version negotiation (SSH-2.0 vs SSH-2.0, etc.).
+3. KEY EXCHANGE: Both sides negotiate encryption algorithms.
+4. SERVER AUTHENTICATION: Client verifies server identity (host key).
+5. USER AUTHENTICATION: User proves their identity (password or key).
+6. SESSION BEGINS: All communication is now encrypted.
+
+Three layers of security:
+   a) Confidentiality: All data encrypted. No eavesdropping.
+   b) Integrity: Data cannot be modified. Any change detected.
+   c) Authentication: Server and user both verified.
+
+
+4. SSH ARCHITECTURE: THREE SUB-PROTOCOLS
+------------------------------------------
+SSH is actually composed of THREE layered sub-protocols:
+
+a) SSH Transport Layer Protocol (SSH-TRANS):
+   - Runs over TCP.
+   - Handles: Key exchange, server authentication, encryption.
+   - Provides: Confidentiality, integrity, compression.
+   - Negotiates which algorithms to use.
+
+b) SSH Authentication Protocol (SSH-USERAUTH):
+   - Runs over SSH-TRANS.
+   - Handles: Authenticating the USER (client) to the server.
+   - Methods: Password, Public Key, Keyboard Interactive.
+
+c) SSH Connection Protocol (SSH-CONNECT):
+   - Runs over SSH-USERAUTH.
+   - Multiplexes multiple LOGICAL CHANNELS over single SSH connection.
+   - Each channel is a separate "stream" (terminal session, file
+     transfer, port forward).
+   - This is how you can have multiple SSH sessions over one TCP
+     connection, or run file transfers while connected.
+
+
+5. SSH AUTHENTICATION METHODS
+--------------------------------
+After the server is authenticated, the CLIENT must prove its identity.
+
+a) Password Authentication:
+   - User provides username + password.
+   - Password is encrypted in transit (safe from eavesdropping).
+   - WEAKNESS: Vulnerable to brute-force attacks.
+   - Still better than Telnet (at least encrypted).
+   - Not recommended for servers exposed to the internet.
+
+b) Public Key Authentication (Most Secure):
+   - User has a KEY PAIR: Private Key (kept secret) + Public Key
+     (placed on server).
+   - Server verifies the user HAS the private key (challenge-response).
+   - No password ever transmitted.
+   - Immune to brute-force (private key is cryptographically strong).
+   - The RECOMMENDED method for SSH login.
+   - How it works:
+     1. Server generates a random challenge.
+     2. Client signs it with PRIVATE KEY.
+     3. Server verifies the signature using the stored PUBLIC KEY.
+     4. Signature matches → authentication successful.
+
+c) Keyboard-Interactive:
+   - More flexible form of password auth.
+   - Server can ask multiple questions (OTP codes, etc.).
+
+d) Host-Based Authentication:
+   - Authentication based on the CLIENT MACHINE's identity.
+   - Rare and considered insecure.
+
+Best Practice: ALWAYS use public key authentication. Disable
+password authentication for internet-facing servers.
+
+
+6. SSH KEY PAIRS: PUBLIC AND PRIVATE KEYS
+-------------------------------------------
+SSH uses ASYMMETRIC cryptography for authentication.
+
+Key Types (Algorithms):
+   - RSA  : Classic, widely supported. Use 4096-bit minimum.
+   - ECDSA: Elliptic Curve DSA. Shorter keys, same security.
+   - Ed25519: Modern, fastest, most secure. Recommended.
+   - DSA  : Old, deprecated. DO NOT USE.
+
+Generating an SSH Key Pair:
+   Command: ssh-keygen -t ed25519 -C "your@email.com"
+
+   This creates TWO files:
+   - ~/.ssh/id_ed25519       → PRIVATE KEY (KEEP SECRET!)
+   - ~/.ssh/id_ed25519.pub   → PUBLIC KEY (share with servers)
+
+Private Key:
+   - NEVER share this with anyone.
+   - Protected by a passphrase (optional but recommended).
+   - Stored only on your local machine.
+   - If compromised, revoke it immediately.
+
+Public Key:
+   - Safe to share publicly.
+   - Placed on server in: ~/.ssh/authorized_keys
+   - Can be on multiple servers simultaneously.
+
+authorized_keys file:
+   - Located on the SERVER at: ~/.ssh/authorized_keys
+   - Contains one public key per line.
+   - Server checks if your private key matches any listed public key.
+   - To add your key: ssh-copy-id user@server
+     OR: cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+
+Known Hosts:
+   - When you first connect to a server, SSH shows you the server's
+     FINGERPRINT (hash of server's public key).
+   - If you accept, the fingerprint is saved in: ~/.ssh/known_hosts
+   - On future connections, SSH verifies the fingerprint matches.
+   - If it changes → WARNING (possible MITM attack or server changed).
+
+
+7. SSH KEY EXCHANGE PROCESS
+------------------------------
+The key exchange happens at connection start (before authentication).
+
+Purpose: Establish a SHARED SECRET KEY for the session without
+sending it over the network (Diffie-Hellman key exchange).
+
+Simplified Diffie-Hellman (ECDH) Process:
+   1. Client and server agree on mathematical parameters (public).
+   2. Each generates a random PRIVATE number.
+   3. Each computes a PUBLIC value from their private number.
+   4. They exchange PUBLIC values.
+   5. Each computes the SAME shared secret from:
+      - Their OWN private number + the OTHER's public value.
+   6. Mathematically, both arrive at the same shared secret.
+   7. Neither ever transmitted the shared secret!
+
+This shared secret is used to derive the SESSION KEY for symmetric
+encryption (AES, ChaCha20) of the actual communication.
+
+Why ECDH (Elliptic Curve Diffie-Hellman)?
+   - Perfect Forward Secrecy (PFS): Even if server's private key
+     is stolen later, past sessions cannot be decrypted.
+   - A new session key is generated for EACH connection.
+
+Algorithms negotiated:
+   - Key exchange: ecdh-sha2-nistp256, curve25519-sha256
+   - Encryption: aes256-gcm@openssh.com, chacha20-poly1305
+   - MAC: hmac-sha2-256, hmac-sha2-512
+   - Compression: none or zlib
+
+
+8. SSH TUNNELING AND PORT FORWARDING
+---------------------------------------
+SSH can create ENCRYPTED TUNNELS for other traffic to pass through.
+This is one of SSH's most powerful features.
+
+a) Local Port Forwarding (-L):
+   - Forward a local port through SSH to a remote destination.
+   - Use case: Access a remote database from your laptop securely.
+
+   Command: ssh -L 5432:db.internal:5432 user@jumpserver.com
+   - Connections to localhost:5432 on your machine are forwarded
+     through SSH to db.internal:5432 (via the SSH server).
+   - The database is not directly accessible from internet, but
+     the SSH server can reach it.
+
+b) Remote Port Forwarding (-R):
+   - Forward a port on the REMOTE server to a local machine.
+   - Use case: Expose a local development server to the internet.
+
+   Command: ssh -R 8080:localhost:3000 user@server.com
+   - Connections to server.com:8080 are forwarded to localhost:3000.
+
+c) Dynamic Port Forwarding (-D) / SOCKS Proxy:
+   - Creates a SOCKS proxy.
+   - Route ALL traffic through the SSH server.
+   - Acts as a simple VPN.
+
+   Command: ssh -D 1080 user@server.com
+   - Configure browser to use SOCKS5 proxy at localhost:1080.
+   - All browser traffic goes through the SSH server.
+
+d) X11 Forwarding:
+   - Forward graphical applications from remote server to local
+     display.
+   - ssh -X user@server → run GUI applications remotely.
+
+
+9. SSH COMMON USES
+--------------------
+a) Remote Server Management:
+   - SysAdmins logging into Linux/Unix servers.
+   - Managing cloud VMs (AWS EC2, Google Compute Engine, Azure VMs).
+   - The primary tool for any server administration.
+
+b) Secure File Transfer:
+   - SCP (Secure Copy):
+     scp file.txt user@server:/path/ → Copy file to server
+     scp user@server:/path/file.txt . → Copy file from server
+   - SFTP: Interactive file transfer (replaces FTP).
+     sftp user@server → Opens interactive SFTP session.
+
+c) Git over SSH:
+   - Git uses SSH to authenticate when pushing/pulling from repos.
+   - GitHub, GitLab, Bitbucket support SSH authentication.
+   - Add your SSH public key to your GitHub account settings.
+   - Then: git clone git@github.com:user/repo.git
+
+d) Automated Scripts and DevOps:
+   - CI/CD pipelines using SSH to deploy to servers.
+   - Ansible (configuration management) uses SSH.
+   - Automated backups over SSH.
+
+e) Jump Hosts / Bastion Hosts:
+   - A "jump host" is an intermediary server for accessing private
+     networks.
+   - ssh -J jumphost@public.ip user@internal.server
+   - Never expose internal servers directly to the internet.
+
+
+10. SSH COMMANDS AND CONFIG
+-----------------------------
+Basic SSH Commands:
+   ssh user@hostname           → Connect to server
+   ssh -p 2222 user@hostname   → Connect on custom port
+   ssh -i ~/.ssh/mykey user@hostname → Use specific key file
+   ssh -v user@hostname        → Verbose mode (debug)
+   ssh -J jump@host user@host  → Connect via jump host
+   exit  OR  Ctrl+D            → Close SSH session
+
+SSH Configuration File (~/.ssh/config):
+   # Simplify SSH connections with aliases
+   Host myserver
+       HostName 192.168.1.100
+       User ubuntu
+       Port 22
+       IdentityFile ~/.ssh/id_ed25519
+   
+   # Now you can just type: ssh myserver
+
+Server-Side Configuration (/etc/ssh/sshd_config):
+   PermitRootLogin no          → Disable root login (security)
+   PasswordAuthentication no   → Disable password auth (security)
+   PubkeyAuthentication yes    → Enable key-based auth
+   Port 22                     → SSH port (can change for security)
+   AllowUsers user1 user2      → Whitelist specific users
+
+Security Best Practices:
+   1. Disable password authentication (use keys only).
+   2. Disable root login.
+   3. Use non-standard port (reduces automated scanning).
+   4. Use fail2ban to block brute-force attempts.
+   5. Keep SSH server software updated.
+   6. Use Ed25519 keys (most secure).
+   7. Set a strong passphrase on your private key.
+   8. Regularly audit authorized_keys files.
+
+Summary:
+   - SSH replaced insecure Telnet, rsh, rlogin.
+   - Provides encrypted remote access (Port 22).
+   - Two main auth methods: Password (weak) and Public Key (strong).
+   - Key pair: Private key (yours) + Public key (on server).
+   - SSH tunneling: Secure any protocol through SSH.
+   - Always use SSH-2 (SSH-1 is broken).
+
+  END OF LECTURE 35

@@ -1,138 +1,194 @@
-  LECTURE 12: HOW ROUTING DETERMINES YOUR DATA'S JOURNEY ACROSS NETWORKS
+  LECTURE 12: ROUTING IN COMPUTER NETWORKS
   Series: Chai aur Computer Network
   Video: https://youtu.be/GBhaNXK-ows
 
 TABLE OF CONTENTS
 -----------------
-1. What is Routing?
-2. Router vs. Switch in Data Journey
-3. How Packets Travel Across Different Networks
-4. Routing Table and Next Hop
-5. MAC Address Rewriting vs. Fixed IP Addresses
-6. Step-by-Step Data Journey (Local to Remote Host)
-7. Key Routing Concepts (Default Gateway, Hop Count, TTL)
+1. What is Routing? (Layer 3 Path Determination)
+2. Routing vs Switching: The Core Differences
+3. Anatomy of a Routing Table (Network, Mask, Next-Hop, Interface, Metric)
+4. The Longest Prefix Match (LPM) Decision Algorithm
+5. Static Routing (Architecture, Syntax & Trade-offs)
+6. Dynamic Routing Principles & Protocol Categories
+7. Autonomous Systems (AS) & BGP (Border Gateway Protocol)
+8. Interior Gateway Protocols (IGP): Distance Vector vs Link State (OSPF)
+9. Administrative Distance (AD) & Routing Metrics
+10. Route Troubleshooting and CLI Verification
 
 
-1. WHAT IS ROUTING?
--------------------
-Routing is the process of selecting a path for traffic in a network or across
-multiple networks. It is the core mechanism that allows data packets to travel
-from a source device on one network to a destination device on a completely
-different network across the world.
-
-In simple terms:
-- Switching handles traffic WITHIN the same local network (LAN).
-- Routing handles traffic BETWEEN different networks (WAN / Internet).
-
-Real-world Analogy:
-- A Switch is like a local postal worker delivering mail within your apartment building.
-- A Router is like the national postal hub that decides which highway, flight, or cargo ship
-  takes your package to another city or country.
-
-
-2. ROUTER VS. SWITCH IN DATA JOURNEY
-------------------------------------
-Understanding how routers and switches divide responsibilities:
-
-a) Switch (Layer 2 - Data Link Layer):
-   - Operates using MAC addresses.
-   - Connects devices within the SAME subnetwork/LAN.
-   - Frames sent to a switch keep their original Source and Destination MAC addresses.
-   - Does NOT inspect IP addresses.
-
-b) Router (Layer 3 - Network Layer):
-   - Operates using IP addresses.
-   - Connects DIFFERENT subnetworks/LANs together.
-   - Inspects destination IP addresses to decide where to send packets.
-   - REWRITES Layer 2 headers (Source & Destination MAC addresses) at each hop.
-
-
-3. HOW PACKETS TRAVEL ACROSS DIFFERENT NETWORKS
+1. WHAT IS ROUTING? (LAYER 3 PATH DETERMINATION)
 -----------------------------------------------
-When Computer A (192.168.1.10) wants to send data to Computer B (142.250.183.14 - google.com):
+ROUTING is the process of selecting the optimal path across one or more
+interconnected networks for an Internet Protocol (IP) packet to travel from
+its original source host to its final destination host.
 
-1. Local Network Check:
-   - Computer A calculates: "Is 142.250.183.14 on my local network?"
-   - Answer: NO! It is on a different network.
-
-2. Forward to Default Gateway:
-   - Computer A sends the packet to its Default Gateway (its local Router).
-   - Packet Layer 3: Source IP = 192.168.1.10, Dest IP = 142.250.183.14 (UNCHANGED throughout).
-   - Packet Layer 2: Source MAC = PC_A_MAC, Dest MAC = ROUTER_LAN_MAC.
-
-3. Router Processing (Hop by Hop):
-   - Router receives frame, strips Layer 2 header.
-   - Checks Layer 3 Destination IP (142.250.183.14) in its Routing Table.
-   - Determines the next router (Next Hop) to forward the packet to.
-   - Creates a NEW Layer 2 header:
-     Source MAC = Router_Exit_MAC, Dest MAC = Next_Router_Entry_MAC.
-   - Transmits packet to the next hop.
+Key Functions of a Router:
+1. Path Determination: Evaluates available paths to determine the best route
+   using routing algorithms and metrics.
+2. Packet Forwarding: Accepts incoming packets on an ingress interface,
+   decapsulates the frame, inspects the destination IP, consults the
+   forwarding table (FIB), re-encapsulates the packet into a new Layer 2 frame,
+   and transmits it out the appropriate egress interface.
 
 
-4. ROUTING TABLE AND NEXT HOP
------------------------------
-Every router maintains a ROUTING TABLE. This is a lookup database containing paths to various
-network destinations.
-
-A Routing Table typically contains:
-- Destination Network (e.g., 10.0.0.0/8, 0.0.0.0/0)
-- Subnet Mask / CIDR notation
-- Next Hop IP Address (IP of the next router along the path)
-- Exit Interface (e.g., eth0, wlan0, GigabitEthernet0/1)
-- Metric / Distance (Cost of taking this route)
-
-Types of Routes:
-a) Directly Connected Routes: Networks physically attached to the router's interfaces.
-b) Static Routes: Manually configured by network administrators.
-c) Dynamic Routes: Automatically learned using Routing Protocols (RIP, OSPF, BGP).
-d) Default Route (0.0.0.0/0): The fallback route used when no specific route matches.
+2. ROUTING VS SWITCHING: THE CORE DIFFERENCES
+----------------------------------------------
++----------------------+-----------------------------+-----------------------------+
+| Feature              | Switching                   | Routing                     |
++----------------------+-----------------------------+-----------------------------+
+| OSI Layer            | Layer 2 (Data Link)         | Layer 3 (Network Layer)     |
+| Addressing           | MAC Address (Flat)          | IP Address (Hierarchical)   |
+| Hardware             | Layer 2 Switch (ASIC chips) | Router / Layer 3 Switch     |
+| Scope                | Within a single local LAN   | Across different subnets/WAN|
+| Broadcast Domain     | Propagates broadcasts       | Breaks broadcast domains    |
+| Packet Modification  | Frames passed untouched     | Rewrites MAC & decrements TTL|
++----------------------+-----------------------------+-----------------------------+
 
 
-5. MAC ADDRESS REWRITING VS. FIXED IP ADDRESSES
-------------------------------------------------
-A crucial concept in networking:
+3. ANATOMY OF A ROUTING TABLE
+------------------------------
+A routing table is an in-memory database stored on a router or host that lists
+known network destinations and the paths to reach them:
 
-┌────────────────────────┬─────────────────────────────────────────────────┐
-│ Concept                │ Behavior Across Network Hops                    │
-├────────────────────────┼─────────────────────────────────────────────────┤
-│ Source & Dest IP       │ STAYS THE SAME from end-to-end (sender to dest) │
-│ Source & Dest MAC      │ CHANGES at every router hop along the path      │
-└────────────────────────┴─────────────────────────────────────────────────┘
+   Destination Net    Subnet Mask      Gateway (Next Hop)  Interface  Metric
+   -----------------  ---------------  ------------------  ---------  ------
+   192.168.1.0        255.255.255.0    On-link (Direct)    eth0       0
+   10.0.0.0           255.0.0.0        192.168.1.254       eth0       10
+   172.16.50.0        255.255.255.0    192.168.1.250       eth0       20
+   0.0.0.0            0.0.0.0          192.168.1.1         eth0       25
 
-Why does MAC Address change?
-- MAC addresses are ONLY valid on local link segments (Ethernet cable, local Wi-Fi).
-- Once a packet crosses a router into a new physical network, old MAC addresses are useless.
-- The router encapsulates the IP packet inside a brand new Layer 2 frame suited for the next hop.
+Fields Explained:
+- Destination Network: The target network ID (e.g. `10.0.0.0`).
+- Subnet Mask / Prefix: Defines the size of the target block (`/8`, `/24`).
+- Next Hop (Gateway): The IP address of the adjacent router interface that will
+  receive the packet next. ("On-link" means directly attached wire).
+- Interface: The local physical/virtual NIC the router transmits through.
+- Metric: A numerical cost value used to choose between multiple routes to the
+  same destination. Lower metric is preferred!
 
 
-6. STEP-BY-STEP DATA JOURNEY (LOCAL TO REMOTE HOST)
+4. THE LONGEST PREFIX MATCH (LPM) DECISION ALGORITHM
+----------------------------------------------------
+When an incoming packet arrives with a destination IP, the router may have
+multiple routes that match. The router ALWAYS selects the route with the
+LONGEST PREFIX (the most specific subnet mask)!
+
+Example: A packet arrives destined for `10.1.2.55`.
+Routing table contains:
+- Route A: `0.0.0.0/0` (Default route - matches 0 bits)
+- Route B: `10.0.0.0/8` (Matches first 8 bits: `10.X.X.X`)
+- Route C: `10.1.0.0/16` (Matches first 16 bits: `10.1.X.X`)
+- Route D: `10.1.2.0/24` (Matches first 24 bits: `10.1.2.X`)
+
+Decision:
+- All 4 routes match `10.1.2.55`!
+- But Route D has the longest prefix length (`/24` > `/16` > `/8` > `/0`).
+- The router chooses Route D.
+
+
+5. STATIC ROUTING (ARCHITECTURE, SYNTAX & TRADE-OFFS)
+-----------------------------------------------------
+In Static Routing, routes are manually typed into the router configuration by
+a network administrator.
+
+Syntax (Cisco IOS Example):
+   `ip route 10.0.0.0 255.0.0.0 192.168.1.254`
+
+Pros:
+- Zero CPU and RAM overhead on the router (no dynamic discovery packets).
+- Predictable and strictly deterministic.
+- Highly secure (no malicious route injection from rogue routers).
+
+Cons:
+- High human administrative maintenance.
+- Zero fault tolerance: If a physical link goes down, static routes do not
+  automatically reroute traffic. Packets will be black-holed until an engineer
+  manually reconfigures the router.
+
+
+6. DYNAMIC ROUTING PRINCIPLES & PROTOCOL CATEGORIES
 ---------------------------------------------------
-Scenario: PC 1 (192.168.1.5) sends a message to Web Server (172.16.0.10) via Router 1 and Router 2.
+In Dynamic Routing, routers run software routing protocols that discover
+neighbors, exchange routing information, build topological maps, and
+automatically reroute around failed links.
 
-Step 1 (PC 1 to Router 1):
-  [IP: 192.168.1.5 -> 172.16.0.10 | MAC: MAC_PC1 -> MAC_R1_in]
-  - PC1 broadcasts ARP to get Router 1's MAC address.
-  - PC1 encapsulates IP packet into Ethernet frame for Router 1.
-
-Step 2 (Router 1 to Router 2):
-  [IP: 192.168.1.5 -> 172.16.0.10 | MAC: MAC_R1_out -> MAC_R2_in]
-  - Router 1 strips Layer 2 frame, looks up Dest IP (172.16.0.10) in routing table.
-  - Router 1 decrements TTL by 1.
-  - Router 1 uses ARP to find MAC of Router 2 entry interface.
-  - Router 1 wraps IP packet in new frame for Router 2.
-
-Step 3 (Router 2 to Web Server):
-  [IP: 192.168.1.5 -> 172.16.0.10 | MAC: MAC_R2_out -> MAC_Server]
-  - Router 2 strips frame, sees Server is directly connected to its local interface.
-  - Router 2 uses ARP to get Server MAC address.
-  - Router 2 delivers frame directly to Web Server.
+Classification Hierarchy:
+   Routing Protocols
+         |
+         +---> Interior Gateway Protocols (IGP) - Inside one organization
+         |        |
+         |        +---> Distance Vector (RIP, EIGRP)
+         |        +---> Link State (OSPF, IS-IS)
+         |
+         +---> Exterior Gateway Protocols (EGP) - Between autonomous systems
+                  |
+                  +---> Path Vector (BGP-4)
 
 
-7. KEY ROUTING CONCEPTS
------------------------
-- Default Gateway: The IP address of the router interface on your local subnet that leads to external networks.
-- Hop Count: The number of routers a packet passes through on its way to the destination.
-- TTL (Time To Live): An 8-bit field in IP header. Decremented by 1 at each router. Prevents infinite loops.
-- Next Hop: The next router IP address to which a packet should be forwarded.
+7. AUTONOMOUS SYSTEMS (AS) & BGP
+---------------------------------
+An Autonomous System (AS) is a massive collection of connected IP routing
+networks under the control of a single administrative entity (e.g., Google,
+Comcast, MIT, Vodafone) that presents a common routing policy to the Internet.
+- Each AS is assigned a unique ASN (Autonomous System Number, e.g. AS15169 for Google).
+- BGP (Border Gateway Protocol): The Exterior Gateway Protocol that routes
+  traffic between different Autonomous Systems across the entire globe.
+  Uses "Path Vector" routing based on AS hop count and business policies.
 
-  END OF LECTURE 12
+
+8. INTERIOR GATEWAY PROTOCOLS (IGP): DISTANCE VECTOR VS LINK STATE
+------------------------------------------------------------------
+a) Distance Vector Protocols (e.g. RIP - Routing Information Protocol):
+   - Principle: "Routing by rumor." Routers only exchange full routing tables
+     with their immediate physical neighbors at periodic intervals (every 30s).
+   - Metric: Hop count (Max 15 hops; 16 hops = infinity/unreachable).
+   - Limitations: Slow convergence, prone to routing loops (mitigated by Split
+     Horizon and Poison Reverse), unsuitable for modern large networks.
+
+b) Link State Protocols (e.g. OSPF - Open Shortest Path First):
+   - Principle: Every router discovers all links and advertises Link-State
+     Advertisements (LSAs) to the entire area.
+   - Database: Every router builds an IDENTICAL complete topological map of the network.
+   - Algorithm: Executes Dijkstra's Shortest Path First (SPF) algorithm to calculate
+     the shortest tree to every subnet.
+   - Metric: Cost (inversely proportional to link bandwidth). High-speed gigabit links
+     have lower cost than 10 Mbps links.
+   - Advantages: Instant convergence, loop-free, supports VLSM and route summarization.
+
+
+9. ADMINISTRATIVE DISTANCE (AD) & ROUTING METRICS
+--------------------------------------------------
+If a router learns about the EXACT same network prefix from two different sources
+(e.g., via OSPF and via a Static Route), which one does it trust?
+
+ADMINISTRATIVE DISTANCE (AD) defines the trustworthiness of a routing source:
+Lower AD is more trusted!
+
++--------------------------+--------------------+
+| Route Source             | Default AD (Cisco) |
++--------------------------+--------------------+
+| Directly Connected Link  | 0                  |
+| Static Route             | 1                  |
+| eBGP (External)          | 20                 |
+| EIGRP (Internal)         | 90                 |
+| OSPF                     | 110                |
+| IS-IS                    | 115                |
+| RIP                      | 120                |
+| iBGP (Internal)          | 200                |
++--------------------------+--------------------+
+
+
+10. ROUTE TROUBLESHOOTING AND CLI VERIFICATION
+-----------------------------------------------
+1. View Routing Table:
+   - Windows: `route print`
+   - Linux:   `ip route` or `netstat -rn`
+   - Cisco:   `show ip route`
+
+2. Tracing the Multi-Router Path:
+   - Command: `traceroute 8.8.8.8` (Linux) or `tracert 8.8.8.8` (Windows)
+   - Shows every router IP along the path and Round Trip Time per hop.
+
+3. Testing Hop-by-Hop Reachability:
+   - Verify each gateway hop with ping:
+     `ping <First_Hop_Gateway>` -> `ping <WAN_Edge_Router>` -> `ping <Dest_IP>`

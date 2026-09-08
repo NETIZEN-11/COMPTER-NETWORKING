@@ -1,0 +1,351 @@
+  LECTURE 43: NETWORKING PORTS EXPLAINED
+  Series: Chai aur Computer Network
+  Video: https://youtu.be/Q1xFSzr9biI
+
+TABLE OF CONTENTS
+-----------------
+1. What is a Port?
+2. Why Ports Are Necessary
+3. Port Numbers and Ranges
+4. Well-Known Ports (0-1023)
+5. Registered Ports (1024-49151)
+6. Dynamic/Ephemeral Ports (49152-65535)
+7. TCP vs UDP Ports
+8. Common Ports You Must Know
+9. Port Scanning and Security
+10. How Ports Work (Socket Connection)
+
+
+1. WHAT IS A PORT?
+-------------------
+A PORT is a LOGICAL (virtual) communication endpoint — a 16-bit
+unsigned number (0 to 65535) assigned to a specific process or
+service on a computer.
+
+Think of it this way:
+   - IP Address = Your BUILDING's street address (identifies the machine).
+   - Port Number = APARTMENT NUMBER inside the building (identifies the
+     specific service/process).
+
+Just as multiple apartments can be in one building, multiple services
+can run on one computer — each on a different port.
+
+Port is a LAYER 4 (Transport Layer) concept:
+   - TCP uses ports.
+   - UDP uses ports.
+   - Together, IP + Port = SOCKET ADDRESS.
+
+A socket is identified by:
+   Source IP : Source Port ←→ Destination IP : Destination Port
+   Example: 192.168.1.5:54321 ←→ 142.250.80.100:443
+
+
+2. WHY PORTS ARE NECESSARY
+----------------------------
+A single computer can run MANY services simultaneously:
+   - Web server (Apache/Nginx) — HTTP
+   - Email server (Postfix) — SMTP
+   - Database (MySQL) — SQL
+   - SSH daemon — Remote access
+   - DNS resolver — Name resolution
+
+WITHOUT ports: How would the OS know which application to deliver
+an incoming packet to?
+   - All traffic arrives at the SAME IP address.
+   - OS needs to DEMULTIPLEX (separate) the traffic to the right app.
+
+WITH ports: Each service listens on a SPECIFIC PORT.
+   - Packet arrives at 192.168.1.10:80 → Delivered to web server.
+   - Packet arrives at 192.168.1.10:22 → Delivered to SSH daemon.
+   - Packet arrives at 192.168.1.10:3306 → Delivered to MySQL.
+
+Port-based MULTIPLEXING:
+   - Multiple conversations can happen simultaneously on one IP.
+   - Each conversation uses a UNIQUE port combination:
+     Client1:54321 → Server:80
+     Client2:54322 → Server:80
+     Client3:54323 → Server:443
+   - OS tracks each conversation by the 4-tuple:
+     (Source IP, Source Port, Dest IP, Dest Port).
+
+
+3. PORT NUMBERS AND RANGES
+----------------------------
+Port numbers are 16-bit integers: range 0 to 65535.
+
+IANA (Internet Assigned Numbers Authority) divides ports into:
+
+   ┌──────────────────────┬──────────────┬──────────────────────────┐
+   │ Category             │ Range        │ Description              │
+   ├──────────────────────┼──────────────┼──────────────────────────┤
+   │ Well-Known Ports     │ 0 - 1023     │ Reserved for well-known  │
+   │ (System Ports)       │              │ protocols. Require root/ │
+   │                      │              │ admin to bind.           │
+   │ Registered Ports     │ 1024 - 49151 │ Used by specific apps.   │
+   │                      │              │ Assigned by IANA on      │
+   │                      │              │ request.                 │
+   │ Dynamic/Ephemeral    │ 49152 - 65535│ Temporary client ports.  │
+   │ (Private Ports)      │              │ Used by OS for outbound  │
+   │                      │              │ connections.             │
+   └──────────────────────┴──────────────┴──────────────────────────┘
+
+Note: Linux uses 32768-60999 for ephemeral ports by default.
+      Windows uses 49152-65535.
+      Can be changed via sysctl (Linux) or registry (Windows).
+
+
+4. WELL-KNOWN PORTS (0-1023)
+------------------------------
+These are STANDARDIZED ports for common internet services.
+Operating systems require administrator/root privileges to bind to them.
+
+Most important well-known ports:
+
+Network Infrastructure:
+   Port 20 - FTP Data Transfer
+   Port 21 - FTP Control (command)
+   Port 22 - SSH (Secure Shell)
+   Port 23 - Telnet (insecure, deprecated)
+   Port 25 - SMTP (email sending, server-to-server)
+   Port 53 - DNS (Domain Name System)
+
+Web:
+   Port 80 - HTTP (Hypertext Transfer Protocol)
+   Port 443 - HTTPS (HTTP Secure)
+
+Email:
+   Port 110 - POP3 (receive email)
+   Port 143 - IMAP (receive email, multi-device)
+   Port 465 - SMTPS (SMTP over SSL, deprecated)
+   Port 587 - SMTP Submission (client to server, authenticated)
+   Port 993 - IMAPS (IMAP over SSL)
+   Port 995 - POP3S (POP3 over SSL)
+
+Network Services:
+   Port 67 - DHCP Server
+   Port 68 - DHCP Client
+   Port 69 - TFTP (Trivial FTP — for booting devices)
+   Port 123 - NTP (Network Time Protocol — clock sync)
+   Port 161 - SNMP (Simple Network Management Protocol)
+   Port 162 - SNMP Trap
+
+Remote Access / Network:
+   Port 389 - LDAP (Lightweight Directory Access Protocol)
+   Port 443 - HTTPS (also used by VPNs, many services)
+   Port 445 - SMB (Windows file sharing)
+   Port 636 - LDAPS (LDAP over SSL)
+   Port 3389 - RDP (Remote Desktop Protocol — Windows)
+
+
+5. REGISTERED PORTS (1024-49151)
+-----------------------------------
+Used by specific applications and services. Notable examples:
+
+Databases:
+   Port 1433 - Microsoft SQL Server
+   Port 1521 - Oracle Database
+   Port 3306 - MySQL / MariaDB
+   Port 5432 - PostgreSQL
+   Port 6379 - Redis
+   Port 27017 - MongoDB
+
+Web and Application Servers:
+   Port 3000 - Node.js / React dev server (convention)
+   Port 4000 - Various dev servers
+   Port 5000 - Flask (Python web framework, convention)
+   Port 8080 - Alternative HTTP (dev, Tomcat, Nginx alternative)
+   Port 8443 - Alternative HTTPS
+
+Message Queues:
+   Port 5672 - RabbitMQ (AMQP)
+   Port 9092 - Apache Kafka
+
+Containers and Orchestration:
+   Port 2375 - Docker (unencrypted API)
+   Port 2376 - Docker (TLS encrypted API)
+   Port 6443 - Kubernetes API server
+
+Other Services:
+   Port 1080 - SOCKS proxy
+   Port 1194 - OpenVPN
+   Port 1812 - RADIUS (authentication)
+   Port 3268 - LDAP Global Catalog (Active Directory)
+   Port 5060 - SIP (VoIP signaling)
+   Port 5900 - VNC (Virtual Network Computing — remote desktop)
+
+
+6. DYNAMIC/EPHEMERAL PORTS (49152-65535)
+------------------------------------------
+When a CLIENT makes an outgoing connection, it needs a PORT on its
+side too. This is the EPHEMERAL (temporary) port.
+
+How ephemeral ports work:
+   - Client opens a connection to a server:
+     Client picks a RANDOM ephemeral port: say, port 54321.
+   - Full 4-tuple:
+     Client: 192.168.1.5:54321 → Server: 8.8.8.8:53 (DNS)
+   - Connection used, data transferred.
+   - Connection closed: ephemeral port 54321 RELEASED.
+   - Next connection: OS picks a new random port.
+
+Why random?
+   - Security: Predictable ports are easier to hijack (session
+     fixation attacks).
+   - Uniqueness: Multiple simultaneous connections need different ports.
+
+Port Exhaustion:
+   - Each outgoing connection uses an ephemeral port.
+   - Maximum simultaneous connections ≈ 16,383 ports per destination.
+   - High-traffic servers can hit this limit (TIME_WAIT connections).
+   - Solutions: Adjust SO_REUSEPORT, shorter TIME_WAIT, more IPs.
+
+
+7. TCP VS UDP PORTS
+--------------------
+Both TCP and UDP have their own PORT SPACE (0-65535 each).
+
+Same port number can be used by both TCP and UDP simultaneously:
+   - Port 53: DNS uses BOTH TCP and UDP.
+     UDP 53: For small queries (under 512 bytes).
+     TCP 53: For large responses, zone transfers.
+
+   - Port 80: HTTP uses TCP port 80.
+     HTTP/3 uses UDP port 443 (QUIC protocol).
+
+TCP ports:
+   - Connection-oriented (establish connection before data).
+   - Server LISTENS on port; client connects.
+   - OS tracks connection state.
+
+UDP ports:
+   - Connectionless.
+   - Server waits for datagrams on port.
+   - No connection handshake.
+
+Port State (using netstat or ss command):
+   - LISTEN: Server waiting for connections on this port.
+   - ESTABLISHED: Active connection (client and server port both).
+   - TIME_WAIT: Connection recently closed; waiting for stray packets.
+   - CLOSE_WAIT: Waiting for local application to close.
+
+
+8. COMMON PORTS YOU MUST KNOW
+--------------------------------
+These are the MOST IMPORTANT ports for networking and security:
+
+   ┌───────┬──────┬──────────────────────────────────────────────┐
+   │ Port  │Proto │ Service                                       │
+   ├───────┼──────┼──────────────────────────────────────────────┤
+   │ 20    │ TCP  │ FTP Data                                     │
+   │ 21    │ TCP  │ FTP Control                                  │
+   │ 22    │ TCP  │ SSH (Secure Shell)                           │
+   │ 23    │ TCP  │ Telnet (insecure)                            │
+   │ 25    │ TCP  │ SMTP (email sending)                         │
+   │ 53    │T/UDP │ DNS (Domain Name System)                     │
+   │ 67    │ UDP  │ DHCP Server                                  │
+   │ 68    │ UDP  │ DHCP Client                                  │
+   │ 80    │ TCP  │ HTTP (web)                                   │
+   │ 110   │ TCP  │ POP3 (email receive)                        │
+   │ 123   │ UDP  │ NTP (time sync)                              │
+   │ 143   │ TCP  │ IMAP (email receive)                        │
+   │ 161   │ UDP  │ SNMP (network management)                   │
+   │ 443   │ TCP  │ HTTPS (secure web)                          │
+   │ 445   │ TCP  │ SMB (Windows file sharing)                  │
+   │ 465   │ TCP  │ SMTPS (SMTP over SSL)                       │
+   │ 587   │ TCP  │ SMTP Submission                              │
+   │ 993   │ TCP  │ IMAPS (IMAP over SSL)                       │
+   │ 995   │ TCP  │ POP3S (POP3 over SSL)                       │
+   │ 1433  │ TCP  │ MSSQL (Microsoft SQL Server)                │
+   │ 3306  │ TCP  │ MySQL / MariaDB                             │
+   │ 3389  │ TCP  │ RDP (Windows Remote Desktop)               │
+   │ 5432  │ TCP  │ PostgreSQL                                  │
+   │ 6379  │ TCP  │ Redis                                       │
+   │ 8080  │ TCP  │ HTTP Alternate                              │
+   │ 27017 │ TCP  │ MongoDB                                     │
+   └───────┴──────┴──────────────────────────────────────────────┘
+
+
+9. PORT SCANNING AND SECURITY
+-------------------------------
+Port Scanning:
+   - Process of probing a host to discover which ports are OPEN.
+   - Used by: Administrators (to audit) and Attackers (to find targets).
+   - Tool: Nmap (Network Mapper) is the most popular.
+
+   nmap -sS 192.168.1.1        → TCP SYN scan
+   nmap -sU 192.168.1.1        → UDP scan
+   nmap -p 80,443,22 192.168.1.1 → Scan specific ports
+   nmap -p 1-65535 192.168.1.1  → Full port scan
+   nmap -sV 192.168.1.1        → Service version detection
+
+Port States (as reported by Nmap):
+   - OPEN: Port is open, service is listening.
+   - CLOSED: Port is reachable but no service listening.
+   - FILTERED: Firewall is blocking; can't tell if open or closed.
+
+Firewall Port Rules:
+   - Block ALL ports by default (implicit deny).
+   - Only OPEN ports that are needed.
+   - Close unnecessary ports (reduces attack surface).
+   - Use fail2ban to block repeated connection attempts.
+
+Dangerous open ports to avoid exposing to internet:
+   - 23 (Telnet) — plaintext remote access.
+   - 3389 (RDP) — frequently attacked.
+   - 3306 (MySQL), 5432 (PostgreSQL) — databases should NEVER face internet.
+   - 445 (SMB) — WannaCry ransomware exploited this port.
+
+"Principle of Least Privilege" for ports:
+   - Only expose ports that are absolutely necessary.
+   - Everything else should be blocked by firewall.
+
+
+10. HOW PORTS WORK (SOCKET CONNECTION)
+----------------------------------------
+A SOCKET is an endpoint of a network connection.
+
+Socket = IP Address + Port + Protocol
+
+Creating a server (listening socket):
+   1. Server creates a socket.
+   2. Server BINDS socket to specific IP:Port (e.g., 0.0.0.0:80).
+   3. Server calls LISTEN — OS starts accepting connections.
+   4. Server calls ACCEPT — blocks, waiting for a client.
+
+Creating a client (connecting):
+   1. Client creates a socket.
+   2. OS assigns ephemeral port (e.g., 54321).
+   3. Client calls CONNECT to server's IP:Port (192.168.1.10:80).
+   4. TCP handshake happens.
+   5. Connection established.
+
+Connection identified by 4-tuple:
+   (Client IP, Client Port, Server IP, Server Port)
+   
+   When multiple clients connect to same server:
+   Client1: (192.168.1.5, 54321, 192.168.1.10, 80)
+   Client2: (192.168.1.7, 54000, 192.168.1.10, 80)
+   Client3: (192.168.1.5, 54322, 192.168.1.10, 80)   ← Same client, new connection
+
+OS Kernel role:
+   - Maintains a TABLE of all active socket connections.
+   - Each arriving packet: Match to existing socket by 4-tuple.
+   - Pass packet data to the correct process.
+
+Commands to see port usage:
+   netstat -tuln          → List listening ports
+   ss -tuln               → Modern version of netstat
+   netstat -an            → All connections
+   lsof -i :80            → Which process uses port 80
+   nmap -p 80 localhost   → Check if port 80 is open
+
+Summary:
+   - Port = logical endpoint for a service on a computer (16-bit number).
+   - IP address + Port + Protocol = Socket.
+   - Well-known ports (0-1023): Reserved for standard services.
+   - Registered ports (1024-49151): Specific applications.
+   - Ephemeral ports (49152-65535): Temporary client-side ports.
+   - Firewall rules should block all unnecessary ports.
+   - Port scanning (Nmap) discovers open services.
+
+  END OF LECTURE 43

@@ -4,133 +4,289 @@
 
 TABLE OF CONTENTS
 -----------------
-1. What is a Computer Network?
-2. Why Do We Need Computer Networks?
-3. Types of Computer Networks
-4. Network Components
-5. How Networks Communicate
-6. Key Terminology
+1. What is a Computer Network? (Definition & Core Purpose)
+2. Nodes, Hosts, Links, and Communication Types
+3. Classification by Scale: PAN, LAN, CAN, MAN, WAN, SAN, WLAN
+4. Network Topologies (Bus, Star, Ring, Mesh, Tree, Hybrid)
+5. Network Hardware & Intermediary Devices
+6. Transmission Media: Guided (Wired) vs Unguided (Wireless)
+7. Fundamental Network Performance Metrics (Bandwidth, Latency, Jitter)
+8. Architectural Models: Client-Server vs Peer-to-Peer (P2P)
+9. Transmission Modes: Simplex, Half-Duplex, and Full-Duplex
+10. Basic Network Diagnostic Commands & Troubleshooting
 
 
-1. WHAT IS A COMPUTER NETWORK?
--------------------------------
-A computer network is a collection of two or more computers and other devices
-(like printers, routers, switches) that are connected together to share
-resources, data, and information.
+1. WHAT IS A COMPUTER NETWORK? (DEFINITION & CORE PURPOSE)
+----------------------------------------------------------
+A COMPUTER NETWORK is an interconnected collection of autonomous computing
+devices (computers, phones, servers, IoT sensors, printers) linked by
+communication channels to facilitate data communication and resource sharing.
 
-In simple terms:
-- When you connect two or more devices together so they can talk to each other
-  and share things — that is a computer network.
-- The Internet itself is the largest example of a computer network.
+a) Core Purposes:
+   - Resource Sharing: Hardware (printers, SAN storage), software (cloud apps),
+     and databases without redundant physical infrastructure.
+   - Information Exchange: Instant messaging, email, web access, video streaming.
+   - Distributed Processing: Splitting computational workloads across a cluster
+     of machines rather than relying on a single monolithic mainframe.
+   - High Availability & Fault Tolerance: If one server or route fails, traffic
+     can automatically failover to redundant machines or paths.
 
-Real-life example:
-- Your home Wi-Fi connects your phone, laptop, smart TV — all these devices
-  form a small computer network.
+b) The Internet:
+   - The Internet is a global "network of networks" interconnected using the
+     standardized Internet Protocol Suite (TCP/IP).
+   - Autonomous Systems (AS) run by ISPs, universities, and telecom giants
+     peer with one another using BGP (Border Gateway Protocol).
 
-2. WHY DO WE NEED COMPUTER NETWORKS?
---------------------------------------
-Computer networks are essential for the following reasons:
 
-a) Resource Sharing:
-   - Printers, scanners, and storage devices can be shared among multiple
-     users without needing separate devices for each person.
+2. NODES, HOSTS, LINKS, AND COMMUNICATION TYPES
+------------------------------------------------
+a) Node vs Host:
+   - Node: ANY addressable device connected to the network. Includes routers,
+     switches, bridges, print servers, and computers.
+   - Host (End System): A specific type of node that runs user applications,
+     generates, or consumes network data (laptops, phones, servers).
+   - Rule: ALL hosts are nodes, but NOT all nodes are hosts (e.g., an unmanaged
+     Layer 2 switch is a node, but not an end-system host).
 
-b) Data/Information Sharing:
-   - Files, documents, images, and videos can be easily transferred between
-     computers on a network.
+b) Links (Communication Channels):
+   - Physical or wireless medium carrying signals between adjacent nodes.
+   - Point-to-Point: Dedicated channel between exactly two nodes (e.g., dial-up,
+     leased line, direct optical fiber link).
+   - Multipoint / Broadcast: Shared channel where a transmission by one station
+     can be received by all other stations on the same medium (e.g., Wi-Fi, Ethernet bus).
 
-c) Communication:
-   - Email, instant messaging, video calls — all rely on computer networks.
+c) Communication Casting Types:
+   - Unicast: One-to-One transmission (e.g., loading a website via HTTP).
+   - Broadcast: One-to-All transmission on the local subnet (e.g., ARP Request).
+   - Multicast: One-to-Many transmission to an interested group (e.g., IPTV, OSPF updates).
+   - Anycast: One-to-Nearest transmission among multiple identical servers (e.g., DNS root servers, CDNs).
 
-d) Remote Access:
-   - You can access your office computer from home through a network.
 
-e) Cost Efficiency:
-   - Instead of buying separate printers and storage for each computer,
-     one shared device serves everyone on the network.
+3. CLASSIFICATION BY SCALE: PAN, LAN, CAN, MAN, WAN, SAN, WLAN
+---------------------------------------------------------------
+Networks are categorized by their geographical radius and organizational scope:
 
-f) Reliability and Backup:
-   - Data can be stored on multiple machines, so if one fails, you still
-     have copies elsewhere.
++--------+----------------------------+-----------------------+-------------------------+
+| Type   | Full Name                  | Typical Range         | Example Use Case        |
++--------+----------------------------+-----------------------+-------------------------+
+| PAN    | Personal Area Network      | Up to 10 meters       | Bluetooth earbuds, smartwatch |
+| LAN    | Local Area Network         | Room, office, building| Home Wi-Fi, school lab  |
+| WLAN   | Wireless LAN               | Up to 100 meters      | 802.11ax Wi-Fi network  |
+| CAN    | Campus Area Network        | 1 km - 5 km           | University campus, base |
+| MAN    | Metropolitan Area Network  | 5 km - 50 km          | City cable TV, municipal fiber |
+| WAN    | Wide Area Network          | Country, continent    | The Internet, bank ATM network|
+| SAN    | Storage Area Network       | Data center floor     | Fiber Channel arrays    |
++--------+----------------------------+-----------------------+-------------------------+
 
-3. TYPES OF COMPUTER NETWORKS
--------------------------------
-Networks are classified based on their geographical coverage:
 
-a) PAN (Personal Area Network):
-   - Range: Very small (within a person's workspace, ~10 meters)
-   - Example: Bluetooth connection between your phone and earbuds
-   - Used for personal devices
+4. NETWORK TOPOLOGIES (PHYSICAL VS LOGICAL)
+-------------------------------------------
+The TOPOLOGY defines how the elements of a network are arranged:
+- Physical Topology: Physical layout of cables and devices.
+- Logical Topology: How data actually flows through the network.
 
-b) LAN (Local Area Network):
-   - Range: Small area (a room, building, or campus)
-   - Example: Computers connected in a college lab or office
-   - High speed, low cost
-   - Owned privately
+a) Bus Topology:
+   - All devices attach to a single central cable (the "backbone") terminated
+     at both ends by resistors.
+   - Diagram:
+        [Host A]    [Host B]    [Host C]
+           |           |           |
+     ====+===========+===========+====  (Terminated Backbone)
+   - Advantage: Inexpensive, minimal cabling.
+   - Disadvantage: Single point of failure (cable break halts all), high collision rate.
 
-c) MAN (Metropolitan Area Network):
-   - Range: A city or large campus
-   - Example: Cable TV network in a city
-   - Larger than LAN, smaller than WAN
+b) Star Topology:
+   - All nodes connect directly to a central hub or switch.
+   - Diagram:
+            [Host A]   [Host B]
+                \         /
+                 [Switch]
+                /         \
+            [Host C]   [Host D]
+   - Advantage: If one cable fails, only that device disconnects; easy to troubleshoot.
+   - Disadvantage: If the central switch fails, the entire network goes down.
+   - Current standard for modern wired Ethernet LANs.
 
-d) WAN (Wide Area Network):
-   - Range: Very large (countries, continents)
-   - Example: The Internet is the biggest WAN
-   - Uses telephone lines, satellites, fiber optic cables
-   - Lower speed compared to LAN, higher cost
+c) Ring Topology:
+   - Every device has exactly two neighbors; signals circulate unidirectionally
+     or bidirectionally (dual-ring) in a closed loop.
+   - Diagram:
+        [Host A] ----> [Host B]
+           ^              |
+           |              v
+        [Host D] <---- [Host C]
+   - Advantage: Orderly transmission (token ring); no collisions.
+   - Disadvantage: Break in the ring can disable the network unless dual-ring is used (FDDI).
 
-4. NETWORK COMPONENTS
-----------------------
-To build a network, you need the following components:
+d) Mesh Topology (Full Mesh vs Partial Mesh):
+   - Full Mesh: Every node connects to EVERY other node.
+     Number of links = n * (n - 1) / 2 (where n is node count).
+     For 10 nodes = 10 * 9 / 2 = 45 dedicated links!
+   - Advantage: Maximum redundancy, zero traffic bottleneck, robust security.
+   - Disadvantage: Extremely expensive and complex to cable.
+   - Use case: Core router backbones, mission-critical military networks.
 
-a) End Devices (Hosts):
-   - Computers, laptops, phones, tablets, printers
-   - These are the source and destination of data
+e) Tree (Hierarchical) Topology:
+   - Nodes are arranged in a hierarchy (root node, distribution switches, access switches).
+   - Standard design pattern for enterprise and university campus networks.
 
-b) Network Devices (Intermediary Devices):
-   - Router: Connects different networks together, directs traffic
-   - Switch: Connects devices within the same network
-   - Hub: Basic device that sends data to all connected devices
-   - Modem: Converts digital signals to analog and vice versa
+f) Hybrid Topology:
+   - Combination of two or more different topologies (e.g., Star-Bus or Star-Ring).
 
-c) Transmission Media (Links):
-   - Wired: Ethernet cables (twisted pair), fiber optic cables
-   - Wireless: Wi-Fi, Bluetooth, satellite
 
-d) Protocols:
-   - Rules and standards that govern how data is transmitted
-   - Examples: TCP/IP, HTTP, FTP, SMTP
+5. NETWORK HARDWARE & INTERMEDIARY DEVICES
+------------------------------------------
+Devices operate at specific layers of the OSI stack:
 
-e) Network Software:
-   - Operating systems, firewalls, network management tools
+1. Network Interface Card (NIC):
+   - Hardware component (integrated or PCIe) connecting a host to the network.
+   - Operates at Layer 1 and Layer 2. Contains a permanent factory-burned MAC address.
 
-5. HOW NETWORKS COMMUNICATE
------------------------------
-Communication in a network follows a basic pattern:
+2. Repeater (Layer 1):
+   - Regenerates and amplifies electrical or optical signals weakened by attenuation
+     over long distances. Does not inspect packets or MAC addresses.
 
-Step 1: Sender prepares the data (e.g., typing a message)
-Step 2: Data is broken into small pieces called "packets"
-Step 3: Packets are sent through the network using transmission media
-Step 4: Intermediary devices (routers, switches) forward packets toward
-        the destination
-Step 5: Receiver reassembles the packets into the original data
-Step 6: Receiver processes and displays the data
+3. Hub (Layer 1):
+   - Multi-port repeater. Receives electrical signals on one port and blindly
+     broadcasts them to ALL other ports.
+   - Creates a single collision domain and single broadcast domain. Obsolete.
 
-This entire process follows specific PROTOCOLS (rules) to ensure data
-reaches correctly and in order.
+4. Bridge (Layer 2):
+   - Connects two separate network segments and filters traffic based on MAC addresses.
+   - Divides collision domains, but keeps a single broadcast domain.
 
-6. KEY TERMINOLOGY
--------------------
-- Node: Any device connected to a network
-- Host: A device that sends or receives data (like a computer)
-- Server: A computer that provides services/resources to other computers
-- Client: A computer that requests services from a server
-- Bandwidth: The maximum rate of data transfer across a network
-- Latency: The time delay in data transmission
-- Throughput: The actual rate of successful data transfer
-- Protocol: A set of rules governing data communication
-- Topology: The arrangement/layout of a network (bus, star, ring, mesh)
-- IP Address: A unique numerical address assigned to each device on a network
-- Packet: A small unit of data transmitted over a network
+5. Switch (Layer 2 / Layer 3):
+   - Intelligent multiport bridge. Learns MAC addresses connected to each port
+     using a CAM (Content Addressable Memory) table.
+   - Forwards frames ONLY to the destination port (microsegmentation).
+   - Every switch port is its OWN separate collision domain!
 
-  END OF LECTURE 01
+6. Router (Layer 3):
+   - Connects different networks and subnets. Reads IP addresses and determines
+     the optimal path across networks using a routing table.
+   - Breaks both collision domains and broadcast domains.
+
+7. Gateway:
+   - A protocol converter or translation point operating at multiple layers
+     (e.g., VoIP gateway connecting analog phone lines to IP networks).
+
+
+6. TRANSMISSION MEDIA: GUIDED (WIRED) VS UNGUIDED (WIRELESS)
+------------------------------------------------------------
+a) Guided Media (Physical conductors / optical pipes):
+   1. Twisted Pair Cable:
+      - Pairs of copper wires twisted around each other to cancel out
+        electromagnetic interference (EMI) and crosstalk.
+      - UTP (Unshielded) vs STP (Shielded).
+      - Standards: Cat5e (1 Gbps up to 100m), Cat6 (10 Gbps up to 55m),
+        Cat6a (10 Gbps up to 100m).
+      - Uses 8P8C (RJ-45) connectors. Max segment length: 100 meters.
+   2. Coaxial Cable:
+      - Central copper core surrounded by dielectric insulator, metallic shield,
+        and outer jacket. High noise immunity. Used in cable internet (DOCSIS).
+   3. Fiber Optic Cable:
+      - Transmits data as pulses of light through glass or plastic cores.
+      - Immune to EMI/RFI, zero electrical hazard, extremely low attenuation.
+      - Single-Mode Fiber (SMF): Thin core (9 µm), uses laser, travels 40+ km without repeater.
+      - Multi-Mode Fiber (MMF): Wider core (50/62.5 µm), uses LED, shorter distance (<550m), data centers.
+
+b) Unguided Media (Wireless electromagnetic waves):
+   1. Radio Waves (3 kHz to 1 GHz): Omnidirectional, easily penetrates walls (Wi-Fi, FM radio).
+   2. Microwaves (1 GHz to 300 GHz): Line-of-sight directional communication (Satellite, 5G cellular, point-to-point links).
+   3. Infrared (300 GHz to 400 THz): High frequency, cannot penetrate walls; short-range line-of-sight (remote controls).
+
+
+7. FUNDAMENTAL NETWORK PERFORMANCE METRICS
+-------------------------------------------
+1. Bandwidth:
+   - Maximum theoretical data capacity of a network link measured in bits per second
+     (bps, Mbps, Gbps).
+   - Analogy: The width of a water pipe or highway lanes.
+
+2. Throughput:
+   - The ACTUAL rate of successful data delivery over the channel per unit time.
+   - Throughput is always less than or equal to Bandwidth due to packet overhead,
+     collisions, retransmissions, and flow control throttling.
+
+3. Latency (Delay):
+   - Time taken for a packet to travel from source to destination.
+   - Composed of 4 components:
+     Total Latency = Propagation Delay + Transmission Delay + Queuing Delay + Processing Delay
+     * Propagation: Distance / Speed of light in medium (approx 200,000 km/s in glass).
+     * Transmission: Packet Size / Link Bandwidth.
+     * Queuing: Time spent waiting in router memory buffers.
+     * Processing: Time router takes to inspect IP header and make routing decisions.
+
+4. Round Trip Time (RTT):
+   - Time taken for a signal to go from sender to destination and for the response
+     to return (measured by `ping`).
+
+5. Jitter:
+   - The statistical variation (fluctuation) in packet arrival latency.
+   - High jitter causes audio stuttering, robotic voice, and video buffer pauses in real-time apps.
+
+6. Packet Loss:
+   - Percentage of transmitted packets that fail to reach their destination due to
+     congested buffer overflows or signal corruption.
+
+
+8. ARCHITECTURAL MODELS: CLIENT-SERVER VS PEER-TO-PEER (P2P)
+------------------------------------------------------------
+a) Client-Server Architecture:
+   - Centralized model. Clients initiate requests; dedicated, high-performance
+     servers process requests and return responses.
+   - Examples: Web servers (HTTP/Apache/Nginx), Database servers, Email (SMTP).
+   - Pros: Centralized backup, easy access control, centralized security management.
+   - Cons: Central single point of failure; high scaling costs under sudden traffic spikes.
+
+b) Peer-to-Peer (P2P) Architecture:
+   - Decentralized model. Each participating node ("peer") acts as both a
+     client (consuming resources) and a server (supplying resources).
+   - Examples: BitTorrent, Bitcoin/Ethereum blockchain, IPFS.
+   - Pros: Highly scalable (more users = more bandwidth), fault-tolerant, no single point of failure.
+   - Cons: Difficult to secure and manage, decentralized indexing overhead.
+
+
+9. TRANSMISSION MODES: SIMPLEX, HALF-DUPLEX, FULL-DUPLEX
+---------------------------------------------------------
+1. Simplex:
+   - Unidirectional communication only. One device only transmits; the other only receives.
+   - Example: Keyboard to CPU, FM radio broadcast, television transmission.
+
+2. Half-Duplex:
+   - Bidirectional communication, but only ONE direction at a time.
+   - Devices take turns transmitting. If both transmit simultaneously, a collision occurs.
+   - Example: Walkie-talkie, older Ethernet hubs (CSMA/CD required).
+
+3. Full-Duplex:
+   - Simultaneous bidirectional communication. Both endpoints can send and
+     receive at the exact same instant without collision.
+   - Example: Modern telephone call, switched Ethernet (Tx and Rx wire pairs separate).
+
+
+10. BASIC NETWORK DIAGNOSTIC COMMANDS & TROUBLESHOOTING
+--------------------------------------------------------
+Every network engineer and developer must master these standard CLI utilities:
+
+1. Checking IP Configuration:
+   - Windows: `ipconfig /all`
+   - Linux / macOS: `ip addr show` or `ifconfig`
+   - Shows IPv4/IPv6 addresses, subnet mask, default gateway, and DNS servers.
+
+2. Testing Reachability & RTT:
+   - Command: `ping 8.8.8.8` or `ping google.com`
+   - Uses ICMP Echo Request and Echo Reply. Reports packet loss and latency.
+
+3. Tracing Path Across Multiple Routers:
+   - Windows: `tracert google.com`
+   - Linux / macOS: `traceroute google.com`
+   - Unveils every router hop along the route by incrementing ICMP/UDP TTL values.
+
+4. Inspecting Active Connections & Listening Ports:
+   - Command: `netstat -tuln` (Linux) or `netstat -ano` (Windows)
+   - Command: `ss -tulpn` (Modern Linux)
+   - Displays all active TCP/UDP sockets, foreign addresses, and PID of processes.
+
+5. Querying Domain Name System (DNS):
+   - Command: `nslookup example.com` or `dig example.com +short`
+   - Validates that domain resolution is functioning properly.

@@ -1,177 +1,163 @@
-  LECTURE 08: WHAT IS A MAC ADDRESS? UNDERSTANDING ITS STRUCTURE AND PURPOSE
+  LECTURE 08: MAC ADDRESS STRUCTURE AND PURPOSE
   Series: Chai aur Computer Network
   Video: https://youtu.be/jKWlJPpkp9o
 
 TABLE OF CONTENTS
 -----------------
-1. What is a MAC Address?
-2. MAC Address Format and Structure
-3. OUI and Device Identifier
-4. How MAC Addresses are Assigned
-5. MAC Address vs IP Address
-6. How to Find Your MAC Address
-7. Types of MAC Addresses
-8. Why MAC Addresses Matter
+1. What is a MAC Address? (Burned-in Physical Identifier)
+2. Structure of a MAC Address: 48 Bits, 6 Octets, 12 Hex Characters
+3. The Two Halves: OUI (Vendor ID) vs NIC Serial Number
+4. The I/G Bit and U/L Bit (Individual/Group and Universal/Local)
+5. Addressing Modes: Unicast, Multicast, and Broadcast (FF:FF:FF:FF:FF:FF)
+6. Formatting Conventions across Operating Systems & Vendors
+7. How Switches Process MAC Addresses (The CAM Table & Learning Cycle)
+8. MAC Address Spoofing & Mobile Privacy (MAC Randomization)
+9. MAC to IPv6 Integration: The EUI-64 Standard
+10. Inspecting & Changing MAC Addresses via CLI
 
 
-1. WHAT IS A MAC ADDRESS?
+1. WHAT IS A MAC ADDRESS? (BURNED-IN PHYSICAL IDENTIFIER)
+---------------------------------------------------------
+A MAC (Media Access Control) address, also known as the Physical Address,
+Hardware Address, or Burned-In Address (BIA), is a globally unique 48-bit identifier
+permanently etched into a Network Interface Card (NIC) during manufacturing.
+
+Core Attributes:
+- Operates strictly at Data Link Layer (OSI Layer 2).
+- Flat (non-hierarchical) address space.
+- Enables direct hardware-to-hardware communication across a shared physical or
+  switched local medium (Ethernet, Wi-Fi, Bluetooth).
+
+
+2. STRUCTURE OF A MAC ADDRESS: 48 BITS, 6 OCTETS, 12 HEX CHARACTERS
+-------------------------------------------------------------------
+A standard MAC-48 / EUI-48 address contains 48 binary bits (6 bytes / octets).
+Because binary strings of 48 digits are unwieldy, MAC addresses are expressed
+as 12 hexadecimal characters (0-9, A-F):
+
+   [ 48 BITS TOTAL (6 BYTES) ]
+   [ Byte 1 | Byte 2 | Byte 3 ] [ Byte 4 | Byte 5 | Byte 6 ]
+   [  00   :   1A   :   2B    ] [   3C   :   4D   :   5E   ]
+   \__________________________/ \__________________________/
+                 |                            |
+       OUI (Vendor Prefix)          NIC Specific Extension
+           (24 Bits)                       (24 Bits)
+
+
+3. THE TWO HALVES: OUI (VENDOR ID) VS NIC SERIAL NUMBER
+-------------------------------------------------------
+a) OUI (Organizationally Unique Identifier) - First 24 Bits (3 Bytes):
+   - Assigned by the IEEE Registration Authority to hardware manufacturers.
+   - Every vendor purchases one or more OUIs.
+   - Examples of known OUIs:
+     * `00:50:56` -> VMware
+     * `00:1A:2B` -> Cisco Systems
+     * `BC:D0:74` -> Apple
+     * `B8:27:EB` -> Raspberry Pi Foundation
+     * `00:0C:29` -> VMware Virtual NIC
+
+b) NIC Specific Identifier - Last 24 Bits (3 Bytes):
+   - Assigned sequentially by the manufacturer for each physical chip produced.
+   - Allows up to 2^24 = 16,777,216 distinct cards per OUI.
+
+
+4. THE I/G BIT AND U/L BIT
 ---------------------------
-MAC = Media Access Control
+Inside the first byte of the MAC address, the two least significant bits
+carry critical protocol flags:
 
-A MAC address is a UNIQUE hardware identifier permanently assigned to
-a network interface card (NIC) of a device.
+   Byte 1: [ b7 | b6 | b5 | b4 | b3 | b2 | b1 | b0 ]
+                                            |    |
+                                      U/L Bit   I/G Bit
 
-Key Points:
-- It is a PHYSICAL address (also called hardware address)
-- Burned into the NIC by the manufacturer (usually permanent)
-- Works at Layer 2 (Data Link Layer) of the OSI model
-- Used for communication WITHIN a local network (LAN)
+1. Bit 0: Individual / Group (I/G) Bit:
+   - `0` = Individual (Unicast address - specific single NIC).
+   - `1` = Group (Multicast or Broadcast address).
 
-Think of it like:
-- IP address = Your mailing address (can change if you move)
-- MAC address = Your fingerprint (permanent, unique to you)
+2. Bit 1: Universal / Local (U/L) Bit:
+   - `0` = Universally Administered (OUI assigned globally by IEEE).
+   - `1` = Locally Administered (Software-modified, virtual machine, or randomized MAC).
 
-2. MAC ADDRESS FORMAT AND STRUCTURE
---------------------------------------
-A MAC address is 48 bits (6 bytes) long.
 
-Written in hexadecimal notation:
-   AA:BB:CC:DD:EE:FF     (colon-separated)
-   AA-BB-CC-DD-EE-FF     (hyphen-separated)
-   AABB.CCDD.EEFF        (dot-separated, Cisco style)
-
-Each hex digit = 4 bits
-12 hex digits × 4 bits = 48 bits total
-
-Example MAC Address: 00:1A:2B:3C:4D:5E
-
-Hexadecimal Digits: 0,1,2,3,4,5,6,7,8,9,A,B,C,D,E,F
-   A=10, B=11, C=12, D=13, E=14, F=15
-
-3. OUI AND DEVICE IDENTIFIER
--------------------------------
-A MAC address has TWO parts:
-
-   ┌──────────────────┬──────────────────┐
-   │     OUI          │   Device ID      │
-   │  (First 24 bits) │  (Last 24 bits)  │
-   │   3 bytes        │   3 bytes        │
-   └──────────────────┴──────────────────┘
-
-Example: 00:1A:2B:3C:4D:5E
-   OUI (Organizationally Unique Identifier): 00:1A:2B
-   Device Identifier: 3C:4D:5E
-
-OUI (First 3 bytes / 24 bits):
-   - Assigned by IEEE (Institute of Electrical and Electronics Engineers)
-   - Identifies the MANUFACTURER of the device
-   - Each manufacturer gets a unique OUI
-   - Examples:
-     * 00:00:0C = Cisco
-     * 00:50:56 = VMware
-     * 3C:5A:B4 = Google
-     * AC:DE:48 = Apple
-
-Device Identifier (Last 3 bytes / 24 bits):
-   - Assigned by the manufacturer
-   - Unique for each device they produce
-   - Manufacturer ensures no two devices have the same full MAC
-
-4. HOW MAC ADDRESSES ARE ASSIGNED
-------------------------------------
-a) Burned-In Address (BIA):
-   - Permanently stored in the NIC's ROM/firmware
-   - Set during manufacturing
-   - Cannot be physically changed
-
-b) Locally Administered Address:
-   - Software can override the BIA with a custom MAC address
-   - Used for testing, privacy, or special configurations
-   - Operating systems allow changing MAC via software
-
-How to tell if an address is globally unique or locally administered:
-   Look at the second hex digit's least significant bit:
-   - If the 2nd bit of the first byte is 0 → Globally unique (BIA)
-   - If the 2nd bit of the first byte is 1 → Locally administered
-
-   Example: 00:1A:2B:3C:4D:5E
-   First byte: 00 = 00000000 → 2nd bit = 0 → Globally unique ✓
-
-5. MAC ADDRESS vs IP ADDRESS
--------------------------------
-   ┌──────────────┬──────────────────────┬──────────────────────┐
-   │  Feature     │    MAC Address       │    IP Address        │
-   ├──────────────┼──────────────────────┼──────────────────────┤
-   │ Full Name    │ Media Access Control │ Internet Protocol    │
-   │ Layer        │ Layer 2 (Data Link)  │ Layer 3 (Network)    │
-   │ Size         │ 48 bits (6 bytes)    │ 32 bits (IPv4)       │
-   │ Format       │ Hexadecimal          │ Decimal (dotted)     │
-   │ Assigned by  │ Manufacturer (NIC)   │ Network admin/DHCP   │
-   │ Scope        │ Local network (LAN)  │ Global (Internet)    │
-   │ Permanence   │ Usually permanent    │ Can change           │
-   │ Type         │ Physical address     │ Logical address      │
-   │ Used for     │ Local delivery       │ End-to-end routing   │
-   │ Example      │ 00:1A:2B:3C:4D:5E   │ 192.168.1.100        │
-   └──────────────┴──────────────────────┴──────────────────────┘
-
-Both are needed:
-- IP address: Used to find which NETWORK the destination is on
-- MAC address: Used to deliver the packet within that local network
-
-Analogy:
-- IP address = City and street name (for routing across cities)
-- MAC address = Apartment number (for delivery within the building)
-
-6. HOW TO FIND YOUR MAC ADDRESS
-----------------------------------
-Windows:
-   Command Prompt → ipconfig /all
-   Look for "Physical Address" under your network adapter
-   Example output: Physical Address. . . : 00-1A-2B-3C-4D-5E
-
-   Alternative: getmac
-
-Mac:
-   System Preferences → Network → Advanced → Hardware
-   Or Terminal: ifconfig | grep ether
-
-Linux:
-   Terminal: ip link show
-   Or: ifconfig | grep ether
-
-7. TYPES OF MAC ADDRESSES
-----------------------------
+5. ADDRESSING MODES: UNICAST, MULTICAST, AND BROADCAST
+-------------------------------------------------------
 a) Unicast MAC Address:
-   - Identifies a SINGLE specific device
-   - Frame is delivered to only ONE device
-   - Example: 00:1A:2B:3C:4D:5E
+   - Identifies a single network adapter.
+   - First byte I/G bit is 0 (e.g., `00:1A:2B:3C:4D:5E`).
+   - Switch delivers frame ONLY to the specific port matching this MAC.
 
 b) Broadcast MAC Address:
-   - FF:FF:FF:FF:FF:FF (all 1s)
-   - Frame is delivered to ALL devices on the local network
-   - Used by ARP, DHCP, and other discovery protocols
+   - All 48 bits set to `1`: `FF:FF:FF:FF:FF:FF`.
+   - Delivered to EVERY active port in the VLAN / broadcast domain.
+   - Used by ARP Requests, DHCP Discovers.
 
 c) Multicast MAC Address:
-   - Starts with 01:00:5E (for IPv4 multicast)
-   - Frame is delivered to a GROUP of devices
-   - Not all devices, only those in the multicast group
+   - First byte I/G bit is 1.
+   - IPv4 Multicast MAC prefix: `01:00:5E:xx:xx:xx` (RFC 1112).
+   - IPv6 Multicast MAC prefix: `33:33:xx:xx:xx:xx`.
 
-8. WHY MAC ADDRESSES MATTER
-------------------------------
-a) Local Network Communication:
-   - Switches use MAC addresses to forward frames to the correct port
-   - Without MAC, switches can't know where to send data
 
-b) Security:
-   - MAC filtering: Allow/block devices based on their MAC
-   - Used in Wi-Fi security to restrict network access
+6. FORMATTING CONVENTIONS ACROSS OPERATING SYSTEMS & VENDORS
+------------------------------------------------------------
+Although the 48 bits are identical, vendors write MAC addresses differently:
+1. Colon-separated pairs (Linux, macOS, Android, standard IEEE):
+   `00:1a:2b:3c:4d:5e`
+2. Hyphen-separated pairs (Windows):
+   `00-1A-2B-3C-4D-5E`
+3. Dot-separated quartets (Cisco IOS / network switches):
+   `001a.2b3c.4d5e`
 
-c) Network Troubleshooting:
-   - Helps identify which physical device is causing issues
-   - Used in ARP tables to map IPs to physical devices
 
-d) Device Identification:
-   - Uniquely identifies every network interface in the world
-   - Essential for Ethernet and Wi-Fi to function
+7. HOW SWITCHES PROCESS MAC ADDRESSES (THE CAM TABLE)
+------------------------------------------------------
+A network switch maintains a CAM (Content Addressable Memory) Table / MAC Table:
+1. Frame Arrival:
+   - Switch inspects SOURCE MAC on incoming frame.
+   - Records: "Source MAC X is attached to Port 2."
+2. Destination Forwarding:
+   - Switch inspects DESTINATION MAC:
+     * Known Unicast: If MAC is in CAM table, forwards ONLY out that specific port.
+     * Unknown Unicast: If MAC is not yet learned, floods frame out ALL other ports.
+     * Broadcast (`FF:...:FF`): Floods frame out ALL ports except ingress port.
+3. Aging Timer:
+   - Entries expire if inactive (default 300 seconds) to adapt to cable re-plugs.
 
-  END OF LECTURE 08
+
+8. MAC ADDRESS SPOOFING & MOBILE PRIVACY
+-----------------------------------------
+a) MAC Address Spoofing:
+   - Software and operating systems can overwrite the MAC address transmitted
+     by the NIC driver in RAM (without altering physical ROM).
+   - Used by attackers to bypass MAC filtering ACLs on Wi-Fi or impersonate gateways.
+
+b) Mobile MAC Randomization:
+   - Modern iOS and Android devices generate a pseudo-random locally-administered
+     MAC address (U/L bit = 1) for each Wi-Fi SSID.
+   - Prevents public retail stores and tracking beacons from monitoring your
+     physical movement across shopping malls via probe requests.
+
+
+9. MAC TO IPV6 INTEGRATION: THE EUI-64 STANDARD
+------------------------------------------------
+In IPv6 Stateless Address Autoconfiguration (SLAAC), a host can automatically
+create a 64-bit Interface Identifier from its 48-bit MAC address:
+1. Split 48-bit MAC into two 24-bit halves:
+   `00:1A:2B` and `3C:4D:5E`.
+2. Insert standard 16-bit hex constant `FF:FE` in the middle:
+   `00:1A:2B:FF:FE:3C:4D:5E`.
+3. Invert the Universal/Local (U/L) bit (7th bit of 1st byte):
+   `00` (`00000000`) becomes `02` (`00000010`).
+4. Final EUI-64 ID: `021A:2BFF:FE3C:4D5E`.
+
+
+10. INSPECTING & CHANGING MAC ADDRESSES VIA CLI
+------------------------------------------------
+a) Inspecting MAC:
+   - Windows: `getmac /v` or `ipconfig /all`
+   - Linux: `ip link show` or `cat /sys/class/net/eth0/address`
+   - macOS: `ifconfig en0 | grep ether`
+
+b) Changing MAC in Linux (MAC Spoofing via CLI):
+   `sudo ip link set dev eth0 down`
+   `sudo ip link set dev eth0 address 00:11:22:33:44:55`
+   `sudo ip link set dev eth0 up`
